@@ -34,3 +34,6 @@ next-env.d.ts
 # Claude Code: personlige innstillinger og agent-minne som ikke skal deles
 .claude/settings.local.json
 .claude/agent-memory-local/
+
+# pdf.js-hjelpefiler (kopieres fra node_modules ved npm install)
+/public/pdfjs/

@@ -3,7 +3,7 @@
 import { uploadPresigned } from "@vercel/blob/client";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, MoreHorizontal, Search, Trash2, Upload, X } from "lucide-react";
+import { ExternalLink, FileImage, FileSpreadsheet, FileText, MoreHorizontal, Search, Trash2, Upload, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,15 +115,11 @@ export function DocumentLibrary({ documents, people }: { documents: DocumentRow[
     );
   }
 
-  // Åpnes i appens egen visning med tilbakeknapp. Et nytt vindu/fila direkte tar over
-  // hele Hjem-skjerm-appen på iPhone, uten noen vei tilbake.
-  function open(doc: DocumentRow, download = false) {
+  // Åpnes i appens egen visning med tilbakeknapp (der finnes også Del / Last ned). Et nytt
+  // vindu, eller fila direkte, tar over hele Hjem-skjerm-appen på iPhone uten vei tilbake.
+  function open(doc: DocumentRow) {
     setSelected(null);
-    if (!download) return router.push(`/dokumenter/${doc.id}`);
-    const a = document.createElement("a");
-    a.href = `/api/filer/${doc.id}?last-ned`;
-    a.download = doc.name;
-    a.click();
+    router.push(`/dokumenter/${doc.id}`);
   }
 
   async function rename(doc: DocumentRow) {
@@ -306,7 +302,6 @@ export function DocumentLibrary({ documents, people }: { documents: DocumentRow[
         {selected ? (
           <div className="flex flex-col gap-1">
             <SheetAction icon={<ExternalLink className="h-4 w-4" />} label="Åpne" onClick={() => open(selected)} />
-            <SheetAction icon={<Download className="h-4 w-4" />} label="Last ned" onClick={() => open(selected, true)} />
             <SheetAction icon={<FileText className="h-4 w-4" />} label="Gi nytt navn" onClick={() => rename(selected)} />
             <div className="my-2 px-1">
               <p className="mb-2 text-sm font-medium">Kategori</p>

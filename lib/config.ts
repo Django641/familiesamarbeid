@@ -32,6 +32,21 @@ export function categoryMeta(value: string) {
   return EVENT_CATEGORIES.find((c) => c.value === value) ?? EVENT_CATEGORIES[EVENT_CATEGORIES.length - 1];
 }
 
+/**
+ * Filtyper som /api/filer/[id] viser i nettleseren (kan ikke kjøre script). Alt annet
+ * lastes ned som binærfil. Dokumentvisningen bruker samme liste.
+ */
+export const INLINE_FILE_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "text/plain",
+] as const;
+
 export const DOCUMENT_CATEGORIES = [
   { value: "skole", label: "Skole/barnehage" },
   { value: "helse", label: "Helse" },

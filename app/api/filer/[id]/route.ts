@@ -3,22 +3,14 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+import { INLINE_FILE_TYPES } from "@/lib/config";
 import { db } from "@/lib/db";
 import { documents } from "@/lib/db/schema";
 import { getSession } from "@/lib/session";
 
 export const runtime = "nodejs";
 
-const INLINE_TYPES = new Set([
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-  "image/heic",
-  "image/heif",
-  "text/plain",
-]);
+const INLINE_TYPES = new Set<string>(INLINE_FILE_TYPES);
 
 // Viser en privat fil. Tilgang sjekkes her (ikke bare i proxy), og svaret caches
 // aldri i CDN — bare privat i nettleseren, med ETag for raske 304-svar.

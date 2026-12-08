@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 
 import { TopBar } from "@/components/top-bar";
@@ -9,14 +10,23 @@ import { getFamily } from "@/lib/session";
 
 import { DocumentViewer } from "./document-viewer";
 
-export const metadata = { title: "Dokument" };
+const loadDocument = cache(async (id: string) => {
+  if (!z.uuid().safeParse(id).success) return undefined;
+  const [doc] = await db.select().from(documents).where(eq(documents.id, id));
+  return doc;
+});
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  await getFamily(); // innlogget før noe leses (også tittelen)
+  const doc = await loadDocument((await params).id);
+  return { title: doc?.name ?? "Dokument" };
+}
 
 // Visning inne i appen med tilbakeknapp. Åpnes PDF-en rett (/api/filer/[id]), tar
 // iPhone-ens PDF-visning over hele Hjem-skjerm-appen uten noen vei tilbake.
 export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }] = await Promise.all([params, getFamily()]);
-  if (!z.uuid().safeParse(id).success) notFound();
-  const [doc] = await db.select().from(documents).where(eq(documents.id, id));
+  const doc = await loadDocument(id);
   if (!doc) notFound();
 
   return (

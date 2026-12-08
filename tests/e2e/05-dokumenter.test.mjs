@@ -147,6 +147,8 @@ test("åpne PDF → vises i appen med alle sidene, og «Tilbake» går til lista
   assert.ok(width >= 600, `siden tegnes skarpt nok til å zoome (${width} px)`);
   assert.equal(await page.getByRole("alert").filter({ hasText: "Klarte ikke" }).count(), 0, "ingen feilmelding i visningen");
   assert.equal(await page.getByRole("link", { name: "Last ned" }).getAttribute("download"), PDF_NAME);
+  // pdf.js sine wasm-dekodere (skannede PDF-er) ligger der visningen ber om dem.
+  assert.equal((await page.request.get("/pdfjs/wasm/openjpeg.wasm")).status(), 200);
 
   await page.getByRole("button", { name: "Tilbake" }).click();
   await page.waitForURL(/\/dokumenter$/);
