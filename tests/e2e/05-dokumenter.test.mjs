@@ -1,4 +1,5 @@
-// Dokumenter: opplasting direkte til (falsk) Vercel Blob → lista → åpne via /api/filer/[id] → slett.
+// Dokumenter: opplasting direkte til (falsk) Vercel Blob → lista → åpne i appens visning
+// (/dokumenter/[id], med tilbakeknapp) og via /api/filer/[id] → slett.
 // Testserveren kjører UTEN BLOB_WEBHOOK_PUBLIC_KEY — opplasting skal virke likevel (feilen 9. okt:
 // «Failed to retrieve the presigned URL»).
 
@@ -12,7 +13,37 @@ let context;
 let page;
 let errors;
 
-const PDF = Buffer.from("%PDF-1.4\n% Timeplan høst\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+/** Gyldig PDF med to sider (pdf.js må kunne tegne den). */
+function twoPagePdf() {
+  const page = (n, content) =>
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${content} 0 R >>`;
+  const stream = (text) => {
+    const body = `BT /F1 24 Tf 72 760 Td (${text}) Tj ET`;
+    return `<< /Length ${body.length} >>\nstream\n${body}\nendstream`;
+  };
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [4 0 R 5 0 R] /Count 2 >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    page(1, 6),
+    page(2, 7),
+    stream("Timeplan side 1"),
+    stream("Timeplan side 2"),
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((obj, i) => {
+    const at = out.length;
+    out += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+    return at;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  out += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
+const PDF = twoPagePdf();
 const PDF_NAME = "Timeplan høst.pdf";
 const HTML_NAME = "lenke.html";
 const PATH_RE = /^dokumenter\/[0-9a-f-]{36}-Timeplan_host\.pdf$/;
@@ -50,15 +81,17 @@ async function upload(files, category) {
   assert.equal(outcome, null, `opplastingen av ${name} feilet i appen: «${outcome}»`);
 }
 
-/** Id-en til et dokument: «Åpne» kaller window.open(/api/filer/<id>). */
+/**
+ * Fil-adressen til et dokument: trykk på raden åpner appens visning /dokumenter/<id>
+ * (ikke fila direkte — på iPhone tok PDF-visningen da over hele appen uten vei tilbake).
+ */
 async function documentUrl(name) {
-  const navigation = context.waitForEvent("request", (r) => r.isNavigationRequest() && r.url().includes("/api/filer/"));
-  const popup = context.waitForEvent("page");
   await row(name).getByRole("button").first().click();
-  const url = new URL((await navigation).url());
-  await (await popup).close();
-  assert.match(url.pathname, /^\/api\/filer\/[0-9a-f-]{36}$/);
-  return url.pathname;
+  await page.waitForURL(/\/dokumenter\/[0-9a-f-]{36}$/);
+  const id = new URL(page.url()).pathname.split("/").pop();
+  await page.getByRole("button", { name: "Tilbake" }).click();
+  await page.waitForURL(/\/dokumenter$/);
+  return `/api/filer/${id}`;
 }
 
 test("/api/filer/upload gir presignedUrlPayload uten BLOB_WEBHOOK_PUBLIC_KEY", async () => {
@@ -99,6 +132,24 @@ test("last opp PDF → vises i lista med kategori", async () => {
 
   // Etter reload (fra databasen, ikke bare lokal state).
   await page.reload();
+  await row(PDF_NAME).waitFor();
+});
+
+test("åpne PDF → vises i appen med alle sidene, og «Tilbake» går til lista", async () => {
+  assert.equal(context.pages().length, 1);
+  await row(PDF_NAME).getByRole("button").first().click();
+  await page.waitForURL(/\/dokumenter\/[0-9a-f-]{36}$/);
+  assert.equal(context.pages().length, 1, "ingen nye vinduer (PWA på iPhone har ingen vei tilbake fra dem)");
+  await page.getByRole("heading", { name: PDF_NAME }).waitFor();
+  await page.getByRole("img", { name: `${PDF_NAME}, side 1 av 2` }).waitFor();
+  await page.getByRole("img", { name: `${PDF_NAME}, side 2 av 2` }).waitFor();
+  const width = await page.getByRole("img", { name: `${PDF_NAME}, side 1 av 2` }).evaluate((img) => img.naturalWidth);
+  assert.ok(width >= 600, `siden tegnes skarpt nok til å zoome (${width} px)`);
+  assert.equal(await page.getByRole("alert").filter({ hasText: "Klarte ikke" }).count(), 0, "ingen feilmelding i visningen");
+  assert.equal(await page.getByRole("link", { name: "Last ned" }).getAttribute("download"), PDF_NAME);
+
+  await page.getByRole("button", { name: "Tilbake" }).click();
+  await page.waitForURL(/\/dokumenter$/);
   await row(PDF_NAME).waitFor();
 });
 

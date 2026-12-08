@@ -39,7 +39,14 @@ export const DESKTOP = { viewport: { width: 1280, height: 900 } };
 let contexts = 0;
 
 export async function launch() {
-  return chromium.launch();
+  try {
+    return await chromium.launch();
+  } catch (e) {
+    // Sky-økter har en forhåndsinstallert Chromium som ikke alltid matcher playwright-core-versjonen.
+    const fallback = "/opt/pw-browsers/chromium";
+    if (!String(e?.message).includes("Executable doesn't exist") || !fs.existsSync(fallback)) throw e;
+    return chromium.launch({ executablePath: fallback });
+  }
 }
 
 /**
@@ -80,11 +87,11 @@ export function trackErrors(page) {
 }
 
 /**
- * Synlig feilmelding (role="alert" med tekst). Next har sin egen tomme role="alert"
- * (rute-annonsøren), så tomme elementer filtreres bort.
+ * Synlig feilmelding (role="alert" med tekst). Next har sin egen role="alert"
+ * (rute-annonsøren, som får sidetittelen etter klient-navigasjon) — den hoppes over.
  */
 export function alert(page) {
-  return page.getByRole("alert").filter({ hasText: /\S/ }).first();
+  return page.locator('[role="alert"]:not(#__next-route-announcer__)').filter({ hasText: /\S/ }).first();
 }
 
 export async function signIn(page, user) {

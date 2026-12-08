@@ -235,14 +235,12 @@ export function HomeworkBoard({
         <ul className="flex flex-wrap gap-2" aria-label="Originaler">
           {documents.map((d) => (
             <li key={d.id}>
-              <a
-                href={`/api/filer/${d.id}`}
-                target="_blank"
-                rel="noopener"
+              <Link
+                href={`/dokumenter/${d.id}`}
                 className="flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-sm"
               >
                 <span aria-hidden>📄</span> {d.name}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>

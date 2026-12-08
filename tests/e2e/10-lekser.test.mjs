@@ -114,6 +114,14 @@ test("last opp → ark → rediger → lagre → lekser, kalender og skjult orig
   // Original via /api/filer/[id] (innlogget).
   const doc = (await sql("select id from documents where name like 'Ukeplan Mia%'"))[0];
   assert.equal((await page.request.get(`/api/filer/${doc.id}`)).status(), 200);
+
+  // Originalen åpnes i appens visning (ikke nytt vindu), og «Tilbake» går til Lekser.
+  await page.goto(`/lekser?uke=${MONDAY}&barn=${ids.Mia}`);
+  await page.getByRole("link", { name: docs[0].name }).click();
+  await page.waitForURL(`**/dokumenter/${doc.id}`);
+  assert.equal(page.context().pages().length, 1);
+  await page.getByRole("button", { name: "Tilbake" }).click();
+  await page.waitForURL(/\/lekser/);
 });
 
 test("avkrysning lagres; «Erstatt?» beholder avkrysning for identisk tekst", async () => {

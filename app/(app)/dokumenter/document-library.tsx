@@ -1,6 +1,7 @@
 "use client";
 
 import { uploadPresigned } from "@vercel/blob/client";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, MoreHorizontal, Search, Trash2, Upload, X } from "lucide-react";
 
@@ -47,6 +48,7 @@ function FileIcon({ doc }: { doc: DocumentRow }) {
 }
 
 export function DocumentLibrary({ documents, people }: { documents: DocumentRow[]; people: Person[] }) {
+  const router = useRouter();
   const [local, setLocal, track] = useServerState(documents);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<string>("alle");
@@ -113,9 +115,15 @@ export function DocumentLibrary({ documents, people }: { documents: DocumentRow[
     );
   }
 
+  // Åpnes i appens egen visning med tilbakeknapp. Et nytt vindu/fila direkte tar over
+  // hele Hjem-skjerm-appen på iPhone, uten noen vei tilbake.
   function open(doc: DocumentRow, download = false) {
     setSelected(null);
-    window.open(`/api/filer/${doc.id}${download ? "?last-ned" : ""}`, "_blank", "noopener");
+    if (!download) return router.push(`/dokumenter/${doc.id}`);
+    const a = document.createElement("a");
+    a.href = `/api/filer/${doc.id}?last-ned`;
+    a.download = doc.name;
+    a.click();
   }
 
   async function rename(doc: DocumentRow) {
