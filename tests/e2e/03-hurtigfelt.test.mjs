@@ -102,7 +102,7 @@ test("tekst → AI-forslag → lagre → hendelsen står i kalenderen", async ()
 
   const sent = await lastAiRequest();
   assert.equal(sent.kind, "events");
-  assert.equal(sent.model, "claude-opus-5-5");
+  assert.equal(sent.model, "claude-opus-5-6");
   assert.equal(sent.effort, "low");
   assert.equal(sent.attachments.length, 0);
   assert.match(sent.text, /Konsert i morgen kl 20 Oslo Spektrum/);

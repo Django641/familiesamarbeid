@@ -2,14 +2,14 @@ import "server-only";
 
 // Felles Anthropic-oppsett for AI-rutene. Bytt modell her, ikke i rutene.
 //
-// Claude Opus 5.5 med lav effort: rask nok for små oppgaver (sortering, tolke
+// Claude Opus 5.6 med lav effort: rask nok for små oppgaver (sortering, tolke
 // en melding), og presis på datoer. Server-side fallback ("default") gjør at et
 // avslått kall automatisk kjøres på en annen modell i stedet for å feile.
 
 import Anthropic from "@anthropic-ai/sdk";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 
-export const AI_MODEL = "claude-opus-5-5";
+export const AI_MODEL = "claude-opus-5-6";
 export const AI_BETAS = ["server-side-fallback-2026-07-01"];
 
 export function isAiConfigured() {
@@ -80,7 +80,14 @@ export async function structuredCall(opts: {
     outputTokens: response.usage.output_tokens,
   });
 
-  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+  // Avslag, avkuttet svar, eller svar som aldri fulgte skjemaet: JSON-en kan være ufullstendig.
+  if (
+    response.stop_reason === "refusal" ||
+    response.stop_reason === "max_tokens" ||
+    response.stop_reason === "schema_enforcement_failed"
+  ) {
+    return null;
+  }
   for (const block of response.content) {
     if (block.type === "text") {
       try {
