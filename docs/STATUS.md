@@ -84,6 +84,20 @@ Se også `docs/IDEER.md` for forslag som venter på eierens vurdering.
 - [ ] **Familiekalenderen i Outlook/Google/iPhone** (ICS-abonnement med hemmelig token per bruker). Ferdig bygget og testet tidligere — se `lib/ics.ts` og `app/api/ics/[token]/route.ts` i commit `50e5387`. Må tilpasses Drizzle/Neon (token-tabell + `api/ics`-rute utenfor innlogging).
 - [ ] **Spond inn i kalenderen** (Spond → Google-kalender «Barna» → iCal-import med Vercel Cron). Bygget i `lib/ics-import.ts`, `app/api/cron/sync-calendars` og `innstillinger/external-calendars.tsx` i commit `50e5387`.
 
+### Fra gjennomgangen 23. des (kontrollert i koden, venter på eierens ja)
+- [ ] **Klar på grenen `claude/kind-einstein-f881p7`, ikke i produksjon:** Next 16.5.3 (sikkerhetsrettinger), Anthropic SDK 1.x, Blob 3, øvrige pakker, og appens AI fra Opus 5.5 til 5.6. Ekte Claude må prøves av eieren etterpå.
+- [ ] Hendelse som flyttes til tidligere dato, blir flerdagshendelse (`event-form.tsx`, `draft-review.tsx`; AI-kortet viser heller ikke sluttdato)
+- [ ] Ny vare forsvinner stille uten nett (`new-shopping-item.tsx` mangler try/catch)
+- [ ] «I dag» kan være gårsdagen når appen hentes fram neste morgen (`live-sync.tsx`), og det samme for været (`weather.ts`)
+- [ ] «Lagre» på en hendelse den andre har slettet, ser vellykket ut (`kalender/actions.ts`)
+- [ ] AI-sortering holder igjen avkrysninger og nye varer til den er ferdig (`shopping-list.tsx`)
+- [ ] Push: bryteren kan stå på uten at serveren har abonnementet, og feil fra Apple logges ikke (`push-toggle.tsx`, `lib/push.ts`)
+- [ ] Angre kan feile stille, og notatgrensene er ulike (4000 i beskjeder, 2000 i gjøremål)
+- [ ] «Erstatt» på ukeplan kan gi doble kalenderhendelser (`lekser/actions.ts`)
+- [ ] Festet beskjed eldre enn de 200 siste kan ikke løsnes (`beskjeder/page.tsx`)
+- [ ] Bilde/PDF i hurtigfeltet har 60 s, ukeplan 120 s: gi samme tid og en SDK-tidsgrense under den
+- [ ] Mulig vranglås mellom sortering og avkrysning (`lib/shopping-ai.ts`, ikke gjenskapt)
+
 ### P1
 - [ ] Ta stilling til idéene i `docs/IDEER.md` (produktutviklerens første runde)
 - [ ] Kalenderen: Pakke 2 (som sist, dato-chips, rediger serie, angre, ny/endret) og 3 (borte-chip, kontinuerlig rulling) — se `docs/KALENDER.md`
