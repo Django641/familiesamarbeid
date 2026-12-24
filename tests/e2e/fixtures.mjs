@@ -6,3 +6,6 @@ export const CHILDREN = ["Mia", "Noa"];
 
 /** Kun til testserveren. Invitasjonskoder avledes fra denne. */
 export const TEST_AUTH_SECRET = "e2e-test-hemmelighet-som-bare-brukes-lokalt-0123456789";
+
+/** Kun til testserveren. Vercel sender denne når kveldsvarselet startes. */
+export const TEST_CRON_SECRET = "e2e-cron-hemmelighet-0123456789";

@@ -1,115 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Bell, BellOff, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { Bell, BellOff, Check, Loader2 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { subscriptionKeys, urlBase64ToUint8Array } from "@/lib/push-client";
+import { APP_NAME } from "@/lib/config";
+import { usePush } from "@/lib/use-push";
+import { cn } from "@/lib/utils";
 
-import { removePushSubscription, savePushSubscription } from "./actions";
+import { sendTestPush, setEveningPush } from "./actions";
 
-/** Lagrer abonnementet på serveren. Trygt å gjenta — kaster hvis det ikke gikk. */
-async function saveOnServer(subscription: PushSubscription) {
-  const keys = subscriptionKeys(subscription);
-  if (!keys) throw new Error("Ufullstendig abonnement");
-  const res = await savePushSubscription(keys);
-  if (res.error) throw new Error(res.error);
-}
+export function PushToggle({
+  evening,
+  partner,
+}: {
+  /** Vil ha «I morgen»-varselet. */
+  evening: boolean;
+  /** Den andre voksne, og om varsler er på hos dem. Null før de har laget konto. */
+  partner: { name: string; on: boolean } | null;
+}) {
+  const { state, error, enable, disable } = usePush();
+  const [test, setTest] = useState<{ sending: boolean; message: string | null; failed: boolean }>({
+    sending: false,
+    message: null,
+    failed: false,
+  });
 
-type PushState =
-  | "loading" // sjekker støtte/eksisterende abonnement
-  | "unsupported" // nettleseren støtter ikke push
-  | "ios_needs_install" // iOS: må legges på Hjem-skjerm først
-  | "denied" // bruker har blokkert varsler
-  | "off"
-  | "on"
-  | "working"; // holder på å skru av/på
-
-export function PushToggle() {
-  const [state, setState] = useState<PushState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-
-  useEffect(() => {
-    async function check() {
-      if (!vapidKey) {
-        setState("unsupported");
-        return;
-      }
-      const supported =
-        "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-      if (!supported) {
-        // iOS Safari uten hjemskjerm-installasjon mangler PushManager
-        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-        const standalone = window.matchMedia("(display-mode: standalone)").matches;
-        setState(isIos && !standalone ? "ios_needs_install" : "unsupported");
-        return;
-      }
-      if (Notification.permission === "denied") {
-        setState("denied");
-        return;
-      }
-      let subscription: PushSubscription | null = null;
-      try {
-        const registration = await navigator.serviceWorker.ready;
-        subscription = await registration.pushManager.getSubscription();
-        // «På» betyr at serveren også har abonnementet, ikke bare telefonen.
-        if (subscription) await saveOnServer(subscription);
-        setState(subscription ? "on" : "off");
-      } catch {
-        if (subscription) setError("Fikk ikke bekreftet at varsler virker. Sjekk nettet og aktiver på nytt.");
-        setState("off");
-      }
-    }
-    check();
-  }, [vapidKey]);
-
-  async function enable() {
-    if (!vapidKey) return;
-    setState("working");
-    setError(null);
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setState(permission === "denied" ? "denied" : "off");
-        return;
-      }
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
-      });
-      await saveOnServer(subscription);
-      setState("on");
-    } catch {
-      setError("Klarte ikke å aktivere varsler. Prøv igjen.");
-      setState("off");
-    }
-  }
-
-  async function disable() {
-    setState("working");
-    setError(null);
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
-      if (subscription) {
-        await removePushSubscription(subscription.endpoint);
-        await subscription.unsubscribe();
-      }
-      setState("off");
-    } catch {
-      setError("Klarte ikke å skru av. Prøv igjen.");
-      setState("on");
-    }
+  async function sendTest() {
+    setTest({ sending: true, message: null, failed: false });
+    const res = await sendTestPush().catch(() => ({ error: "Klarte ikke å sende. Sjekk nettet og prøv igjen." }));
+    setTest({ sending: false, message: res.error ?? "Sendt. Varselet skal dukke opp nå.", failed: Boolean(res.error) });
   }
 
   return (
-    <Card>
+    <Card id="varsler" className="scroll-mt-20">
       <CardHeader>
         <CardTitle className="text-base">Push-varsler</CardTitle>
         <p className="text-xs text-[var(--color-muted)]">
-          Få beskjed på denne telefonen når den andre legger inn noe nytt.
+          Få beskjed på denne telefonen når den andre skriver en beskjed eller legger inn noe nytt. Må slås på én gang på hver
+          telefon.
         </p>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
@@ -121,13 +51,11 @@ export function PushToggle() {
             <strong>Legg til på Hjem-skjerm</strong>, og åpne appen derfra.
           </p>
         ) : state === "unsupported" ? (
-          <p className="text-sm text-[var(--color-muted)]">
-            Denne nettleseren støtter ikke push-varsler.
-          </p>
+          <p className="text-sm text-[var(--color-muted)]">Denne nettleseren støtter ikke push-varsler.</p>
         ) : state === "denied" ? (
           <p className="text-sm text-[var(--color-muted)]">
-            Varsler er blokkert for appen. Åpne nettleserens innstillinger for å tillate dem
-            igjen.
+            Varsler er blokkert for appen. På iPhone: åpne <strong>Innstillinger</strong> → <strong>Varslinger</strong> →{" "}
+            <strong>{APP_NAME}</strong> og slå på <strong>Tillat varslinger</strong>. Åpne så appen på nytt.
           </p>
         ) : (
           <button
@@ -147,14 +75,90 @@ export function PushToggle() {
           </button>
         )}
         {state === "on" ? (
-          <p className="text-xs text-[var(--color-success)]">✓ Varsler er på for denne enheten.</p>
+          <>
+            <p className="text-xs text-[var(--color-success)]">✓ Varsler er på for denne enheten.</p>
+            <Button type="button" variant="ghost" size="sm" onClick={sendTest} disabled={test.sending}>
+              {test.sending ? "Sender …" : "Send meg et prøvevarsel"}
+            </Button>
+            {test.message ? (
+              <p
+                role={test.failed ? "alert" : "status"}
+                className={cn("text-xs", test.failed ? "text-[var(--color-danger)]" : "text-[var(--color-muted)]")}
+              >
+                {test.message}
+              </p>
+            ) : null}
+          </>
         ) : null}
         {error ? (
           <p role="alert" className="text-xs text-[var(--color-danger)]">
             {error}
           </p>
         ) : null}
+
+        {partner ? (
+          <p className="text-sm">
+            {partner.on
+              ? `✓ ${partner.name} har varsler på.`
+              : `${partner.name} har ikke slått på varsler ennå, og får derfor ingen. Det gjøres her, på telefonen til ${partner.name}.`}
+          </p>
+        ) : null}
+
+        <EveningToggle initial={evening} />
       </CardContent>
     </Card>
+  );
+}
+
+function EveningToggle({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    const next = !on;
+    setOn(next);
+    setError(null);
+    try {
+      const res = await setEveningPush(next);
+      if (res.error) throw new Error(res.error);
+    } catch {
+      setOn(!next);
+      setError("Klarte ikke å lagre. Sjekk nettet og prøv igjen.");
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={on}
+        onClick={toggle}
+        className="flex min-h-12 w-full items-center gap-3 rounded-xl text-left"
+      >
+        <span
+          aria-hidden
+          className={cn(
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2",
+            on
+              ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
+              : "border-[var(--color-border)]"
+          )}
+        >
+          {on ? <Check className="h-4 w-4" /> : null}
+        </span>
+        <span>
+          <span className="block text-base font-medium">«I morgen» hver kveld kl. 19:45</span>
+          <span className="block text-xs text-[var(--color-muted)]">
+            Avtaler, ting som skal med, lekser, middag og vær. Gjelder bare deg.
+          </span>
+        </span>
+      </button>
+      {error ? (
+        <p role="alert" className="text-xs text-[var(--color-danger)]">
+          {error}
+        </p>
+      ) : null}
+    </>
   );
 }

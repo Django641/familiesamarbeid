@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ListChecks, MessageCircle, Pin, Plus, ShoppingCart } from "lucide-react";
+import { CalendarDays, ListChecks, MessageCircle, Pin, Plus, ShoppingCart, Utensils } from "lucide-react";
 
 import { Avatar } from "@/components/avatar";
 import { PersonDots } from "@/components/person-dots";
@@ -11,7 +11,7 @@ import { WEATHER_LOCATIONS, categoryMeta } from "@/lib/config";
 import { and, asc, count, desc, eq, isNotNull, lte } from "drizzle-orm";
 
 import { db } from "@/lib/db";
-import { homework_items, homework_weeks, messages, shopping_items, tasks } from "@/lib/db/schema";
+import { dinners, homework_items, homework_weeks, messages, shopping_items, tasks } from "@/lib/db/schema";
 import { buildAgenda } from "@/lib/events";
 import { eventsInRange } from "@/lib/events-db";
 import { getFamily } from "@/lib/session";
@@ -19,6 +19,8 @@ import { type HomeworkEntry, homeworkDayFor, homeworkForDay } from "@/lib/homewo
 import { getForecast } from "@/lib/weather";
 import { addDays, dayLabel, osloDateKey, osloTime } from "@/lib/utils";
 import { mondayOf } from "@/lib/week-layout";
+
+import { PushPrompt } from "./push-prompt";
 
 export const metadata = { title: "Hjem" };
 
@@ -34,12 +36,15 @@ function greeting(): string {
 
 export default async function HomePage() {
   const { people, me } = await getFamily();
-  const todayKey = osloDateKey(new Date());
+  const now = new Date();
+  const todayKey = osloDateKey(now);
+  // Etter middagstid er det morgendagen som er interessant.
+  const dinnerKey = osloTime(now) < "19:00" ? todayKey : addDays(todayKey, 1);
   const toKey = addDays(todayKey, 6);
-  const homeworkDay = homeworkDayFor(todayKey, osloTime(new Date()));
+  const homeworkDay = homeworkDayFor(todayKey, osloTime(now));
   const kids = people.filter((p) => p.kind === "barn");
 
-  const [events, pinned, dueSoon, homeworkRows, [{ value: openTasks }], [{ value: toBuy }], ...forecasts] = await Promise.all([
+  const [events, pinned, dueSoon, homeworkRows, [{ value: openTasks }], [{ value: toBuy }], [dinner], ...forecasts] = await Promise.all([
     eventsInRange(todayKey, toKey, 200),
     db.select().from(messages).where(eq(messages.pinned, true)).orderBy(desc(messages.created_at)).limit(5),
     db
@@ -57,6 +62,7 @@ export default async function HomePage() {
           .where(and(eq(homework_items.due_date, homeworkDay.dateKey), eq(homework_items.kind, "lekse"), eq(homework_items.done, false))),
     db.select({ value: count() }).from(tasks).where(eq(tasks.done, false)),
     db.select({ value: count() }).from(shopping_items).where(eq(shopping_items.status, "ma_kjopes")),
+    db.select({ title: dinners.title }).from(dinners).where(eq(dinners.day, dinnerKey)),
     ...WEATHER_LOCATIONS.map((l) => getForecast(l.lat, l.lng)),
   ]);
 
@@ -72,6 +78,7 @@ export default async function HomePage() {
     <>
       <TopBar title={`${greeting()}, ${me.name}`} />
       <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-4">
+        <PushPrompt />
         <WeatherCard rows={weatherRows} />
 
         {pinned.map((m) => (
@@ -90,6 +97,17 @@ export default async function HomePage() {
           <Stat href="/gjoremal" icon={<ListChecks className="h-5 w-5" aria-hidden />} value={openTasks} label="gjøremål" />
           <Stat href="/beskjeder" icon={<MessageCircle className="h-5 w-5" aria-hidden />} value={pinned.length} label="festet" />
         </div>
+
+        <Link
+          href="/middag"
+          className="flex min-h-12 items-center gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm shadow-sm"
+        >
+          <Utensils className="h-5 w-5 shrink-0 text-[var(--color-primary)]" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-semibold">{dinnerKey === todayKey ? "Middag i dag" : "Middag i morgen"}:</span>{" "}
+            {dinner?.title ?? <span className="text-[var(--color-muted)]">ikke bestemt</span>}
+          </span>
+        </Link>
 
         {homework.length > 0 ? (
           <Card>

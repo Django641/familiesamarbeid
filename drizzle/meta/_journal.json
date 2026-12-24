@@ -36,6 +36,27 @@
       "when": 1791915238063,
       "tag": "0004_lekser_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798112232984,
+      "tag": "0005_middag_kveldsvarsel",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798112233602,
+      "tag": "0006_middag_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798112234157,
+      "tag": "0007_skolerute",
+      "breakpoints": true
     }
   ]
 }

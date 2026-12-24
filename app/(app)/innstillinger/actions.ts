@@ -6,10 +6,12 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { BOTTOM_NAV_COOKIE, PERSON_COLORS } from "@/lib/config";
+import { APP_NAME, BOTTOM_NAV_COOKIE, PERSON_COLORS } from "@/lib/config";
 import { MAX_NAV, MIN_NAV, NAV_ITEMS, type NavId, serializeNav } from "@/lib/nav-items";
 import { db } from "@/lib/db";
 import { account, people, push_subscriptions, session } from "@/lib/db/schema";
+import { eveningPayload } from "@/lib/evening-db";
+import { pushToUsers } from "@/lib/push";
 import { requireUser } from "@/lib/session";
 
 type Result = { error?: string };
@@ -78,6 +80,23 @@ export async function removePushSubscription(endpoint: string): Promise<Result> 
     .delete(push_subscriptions)
     .where(and(eq(push_subscriptions.endpoint, endpoint), eq(push_subscriptions.user_id, user.id)));
   return {};
+}
+
+/** «I morgen»-varselet av/på for den innloggede. */
+export async function setEveningPush(on: boolean): Promise<Result> {
+  const user = await requireUser();
+  await db.update(people).set({ evening_push: z.boolean().parse(on) }).where(eq(people.user_id, user.id));
+  return done();
+}
+
+/** Prøvevarsel til egne telefoner: morgendagens varsel slik det ser ut nå. */
+export async function sendTestPush(): Promise<Result> {
+  const user = await requireUser();
+  const { delivered } = await pushToUsers(
+    [user.id],
+    (await eveningPayload()) ?? { title: APP_NAME, body: "Varslene virker. Det står ingenting for i morgen.", url: "/hjem" }
+  );
+  return delivered > 0 ? {} : { error: "Varselet kom ikke fram. Skru varsler av og på igjen, og prøv på nytt." };
 }
 
 /**

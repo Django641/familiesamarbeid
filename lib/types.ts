@@ -1,5 +1,6 @@
 // Radtyper avledet fra Drizzle-skjemaet (lib/db/app-schema.ts). Kun typer — trygt i klientkode.
 import type {
+  dinners,
   documents,
   events,
   homework_items,
@@ -19,5 +20,6 @@ export type Message = typeof messages.$inferSelect;
 export type DocumentRow = typeof documents.$inferSelect;
 export type HomeworkWeek = typeof homework_weeks.$inferSelect;
 export type HomeworkItem = typeof homework_items.$inferSelect;
+export type Dinner = typeof dinners.$inferSelect;
 export type HomeworkKind = HomeworkItem["kind"];
 export type HomeworkSource = HomeworkItem["source"];

@@ -1,7 +1,7 @@
 // Falsk Anthropic Messages API for e2e-testene (appen peker hit via ANTHROPIC_BASE_URL).
 //
 // - POST /v1/messages            svarer i samme form som ekte Messages API. Innholdet velges
-//                                ut fra JSON-skjemaet appen ber om (events / ordered / place_after / weekly_plan),
+//                                ut fra JSON-skjemaet appen ber om (events / ordered / place_after / weekly_plan / ingredients),
 //                                eller fra et svar testen har lagt i kø.
 // - POST /__next-response        legg et svar i kø: { output: {...} } (blir JSON i text-blokka),
 //                                eller { text: "..." }, { status, error } for feil, ev. { stop_reason }.
@@ -21,6 +21,7 @@ function kindOf(body) {
   if ("events" in props) return "events";
   if ("ordered" in props) return "ordered";
   if ("place_after" in props) return "place_after";
+  if ("ingredients" in props) return "ingredients";
   if ("homework" in props) return "weekly_plan";
   return "ukjent";
 }
@@ -72,6 +73,7 @@ function defaultOutput(kind, body) {
   }
   if (kind === "place_after") return { place_after: 0 };
   if (kind === "weekly_plan") return defaultWeeklyPlan(body);
+  if (kind === "ingredients") return { ingredients: [] };
   return { events: [], explanation: "Testserveren har ikke fått beskjed om hva den skal svare." };
 }
 

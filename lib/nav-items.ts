@@ -6,10 +6,11 @@ import {
   MessageCircle,
   NotebookPen,
   ShoppingCart,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 
-export type NavId = "hjem" | "kalender" | "handle" | "lekser" | "gjoremal" | "beskjeder" | "filer";
+export type NavId = "hjem" | "kalender" | "handle" | "middag" | "lekser" | "gjoremal" | "beskjeder" | "filer";
 
 export type NavItem = { id: NavId; href: string; label: string; icon: LucideIcon };
 
@@ -18,6 +19,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "hjem", href: "/hjem", label: "Hjem", icon: Home },
   { id: "kalender", href: "/kalender", label: "Kalender", icon: CalendarDays },
   { id: "handle", href: "/handleliste", label: "Handle", icon: ShoppingCart },
+  { id: "middag", href: "/middag", label: "Middag", icon: Utensils },
   { id: "lekser", href: "/lekser", label: "Lekser", icon: NotebookPen },
   { id: "gjoremal", href: "/gjoremal", label: "Gjøremål", icon: ListChecks },
   { id: "beskjeder", href: "/beskjeder", label: "Beskjeder", icon: MessageCircle },

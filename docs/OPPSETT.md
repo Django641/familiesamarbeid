@@ -7,7 +7,7 @@ Det meste er allerede gjort. Status per 9. oktober 2026:
 | Vercel-prosjekt `familiesamarbeid` koblet til GitHub, region Frankfurt | ✅ Gjort |
 | Adresse: https://familiesamarbeid.vercel.app | ✅ Gjort |
 | Vercel Blob (privat lagring for dokumenter), koblet til prosjektet | ✅ Gjort |
-| Miljøvariabler: `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_SECRET`, `ALLOWED_EMAILS`, VAPID-nøkler (push) | ✅ Gjort |
+| Miljøvariabler: `NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_SECRET`, `ALLOWED_EMAILS`, VAPID-nøkler (push), `CRON_SECRET` («I morgen»-varselet) | ✅ Gjort |
 | **Neon-database** | ⏳ Eieren (ett klikk, se under) |
 | **Samboerens e-post i `ALLOWED_EMAILS`** | ⏳ Eieren |
 | **`ANTHROPIC_API_KEY`** (AI-sortering og «Fra tekst») | ⏳ Eieren (valgfritt) |

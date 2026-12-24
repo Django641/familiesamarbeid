@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "schedules": {
+    "i-morgen": {
+      "schedule": "45 19 * * *",
+      "timezone": "Europe/Oslo",
+      "path": "/api/cron/i-morgen",
+      "requestMethod": "GET"
+    }
+  }
 }

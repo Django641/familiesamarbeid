@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { cookies } from "next/headers";
 
 import { TopBar } from "@/components/top-bar";
@@ -7,7 +7,7 @@ import { BOTTOM_NAV_COOKIE } from "@/lib/config";
 import { parseNavCookie } from "@/lib/nav-items";
 import { inviteCode } from "@/lib/invite";
 import { db } from "@/lib/db";
-import { user as userTable } from "@/lib/db/schema";
+import { push_subscriptions, user as userTable } from "@/lib/db/schema";
 import { getFamily } from "@/lib/session";
 
 import { AccessCard } from "./access-card";
@@ -28,6 +28,9 @@ export default async function SettingsPage() {
     : [];
   const myEmail = registered.find((u) => u.id === userId)?.email ?? null;
   const partner = people.find((p) => p.kind === "voksen" && p.user_id && p.user_id !== userId) ?? null;
+  const partnerSubs = partner?.user_id
+    ? await db.select({ id: push_subscriptions.id }).from(push_subscriptions).where(eq(push_subscriptions.user_id, partner.user_id)).limit(1)
+    : [];
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
 
   return (
@@ -37,7 +40,7 @@ export default async function SettingsPage() {
         <FamilyEditor people={people} meId={me.id} />
         <NavCard initial={nav} />
         <PasskeyCard />
-        <PushToggle />
+        <PushToggle evening={me.evening_push} partner={partner ? { name: partner.name, on: partnerSubs.length > 0 } : null} />
         <AccessCard
           invites={emails
             .filter((e) => !registered.some((r) => r.email.toLowerCase() === e))

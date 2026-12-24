@@ -19,7 +19,8 @@ export async function sendMessage(body: string): Promise<Result & { message?: Me
   if (!parsed.success) return { error: "Skriv en beskjed først." };
   const [message] = await db.insert(messages).values({ body: parsed.data, created_by: user.id }).returning();
   const preview = parsed.data.length > 90 ? `${parsed.data.slice(0, 90)}…` : parsed.data;
-  after(() => notifyOthers(user.id, `skrev: ${preview}`, "/beskjeder", "messages"));
+  // Eget merke per beskjed: med felles merke byttes forrige varsel ut, og telefonen kan forbli stille.
+  after(() => notifyOthers(user.id, `skrev: ${preview}`, "/beskjeder", `beskjed-${message.id}`));
   revalidatePath("/", "layout");
   return { message };
 }

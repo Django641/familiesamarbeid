@@ -22,6 +22,7 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: data.tag || undefined,
+      renotify: Boolean(data.tag), // si fra også når varselet erstatter et tidligere
       data: { url: data.url || "/hjem" },
     })
   );

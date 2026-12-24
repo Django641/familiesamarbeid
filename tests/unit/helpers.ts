@@ -3,7 +3,7 @@ import type { CalendarEvent, Person } from "@/lib/types";
 import { osloToIso } from "@/lib/utils";
 
 export function person(id: string, position = 0): Person {
-  return { id, name: id, kind: "voksen", color: "#000000", user_id: null, position, hints: "", created_at: new Date() };
+  return { id, name: id, kind: "voksen", color: "#000000", user_id: null, position, hints: "", evening_push: true, created_at: new Date() };
 }
 
 let counter = 0;

@@ -7,21 +7,21 @@ Forslag fra `produktutvikler`-agenten og eieren. Prosjektlederen flytter godkjen
 > **Oppdatert 9. okt etter byttet til Neon og kalenderdrøftingen.** Runde 1 ble skrevet mens appen brukte Supabase: «RLS» betyr nå bare «ny tabell med `requireUser()` i alle actions + sync-trigger» (én familie, ingen radtilgangsregler). ICS inn/ut og Spond-import står på vent (se `docs/STATUS.md`). Kalenderens egne pakker står i `docs/KALENDER.md`.
 
 ### Runde 2: nettsøk 24. des (prosjektlederen)
-Kildene er mest leverandørsider og bloggtester, lite uavhengig. Anbefalt rekkefølge: (1) «I morgen»-push, (2) Del-snarvei, (3) middagsplan hvis eieren kjenner seg igjen, (4) skolefri i kalenderen.
+Kildene er mest leverandørsider og bloggtester, lite uavhengig. **Eieren 24. des: ja til alt unntatt Del-snarveien. 1, 3 og 4 er bygget (se STATUS).** Anbefalt rekkefølge var: (1) «I morgen»-push, (2) Del-snarvei, (3) middagsplan hvis eieren kjenner seg igjen, (4) skolefri i kalenderen.
 - **«I morgen»-push** (under) står seg: FamilyEA har samme løsning kl. 19:30. Vercel Cron erstattes av Vercel Schedules, så bruk det. Forutsetter at push er bekreftet på iPhone.
 - **Middagsplan (ny, S/M):** sju linjer for uka, «I dag: taco» på Hjem, og ett trykk som legger ingrediensene på handlelista (AI foreslår, vi godkjenner). Forslag fra egne tidligere middager, ikke en oppskriftsbase. Bare 16 % planla middag flere dager fram (Ipsos 2018); matlaging etter jobb er blant de mest stressende hverdagssituasjonene (OsloMet/AFI 2021).
 - **Skolefri (del av «Fri-dager og ferier»):** Oslo: vinterferie 22.–26. feb., påskeferie 22.–30. mars 2027. Planleggingsdager står ikke som egne datoer hos kommunen, og AKS-frister ble ikke funnet.
 - **Pass (del av «Årshjul»):** 5–10 år: 3 års gyldighet, 10–16 år: 5 år. Kontroller mot politiet.no.
 - **Frarådes:** app som leser hele innboksen (personvern), poeng/belønning til barna, veggskjerm, AI-chat.
 
-### Del-snarvei: fra Spond/Skolemelding/Bilder rett inn i appen
+### ❌ Avvist av eieren 24. des – Del-snarvei: fra Spond/Skolemelding/Bilder rett inn i appen
 - **Problem:** I dag må man ta skjermbilde, åpne appen, finne hurtigfeltet og velge bildet. iPhone lar ikke nettapper stå i Del-menyen (Web Share Target støttes ikke, firt.dev).
 - **Forslag:** En Apple-snarvei i Del-menyen («Til familieappen») sender bilde, PDF eller tekst til en egen rute. AI-en lager utkast som venter i «Til gjennomgang» på Hjem. Ingenting lagres i kalenderen uten godkjenning. Samme mekanisme kan gi «Hei Siri, legg til på handlelista».
 - **Verdi:** høy. Nesten alle AI-familieapper bygger på dette: videresend eller del, så lager appen avtalen.
 - **Innsats:** M. Rute med personlig, tilbakekallbar nøkkel (snarveien har ikke innloggings-cookien), tabell for utkast, kort på Hjem. Settes opp én gang per telefon. Utkast-delen kan gjenbrukes av e-post-innboksen.
 - **Må prøves først:** at Snarveier sender bilde og PDF riktig fra Spond og Skolemelding. Det er kjente feil med enkelte POST-formater.
 
-### «I morgen»-push på kvelden (med vær-tips)
+### ✅ Bygget 24. des – «I morgen»-push på kvelden (med vær-tips)
 - **Problem:** Push sendes i dag bare når den andre legger inn noe. Det som faktisk glemmes er det som skjer *i morgen tidlig*: gymtøy, fotball etter skolen, at det er planleggingsdag, at det er din tur å levere. Ingen av dere åpner appen kl. 20 for å sjekke.
 - **Forslag:** Vercel-cron hver kveld kl. 19:45 sender én push per voksen: «I morgen: Ada gym 🩳 · Lea fotball 17:15 Lille Tøyen · Frist: svar på bursdag til Emma · Regn hele dagen på Helsfyr – regntøy». Trykk åpner Hjem på morgendagen. Stille hvis det ikke er noe å si. Vær-linjen lages fra met.no-prognosen som allerede hentes: nedbør > 2 mm i tidsrommet 07–16 → «regntøy/støvler», under 0 °C → «ull og vinterdress», under −8 °C → «ekstra votter». Søndag kveld i stedet en kort «uka som kommer». Én av/på-bryter og tidspunkt per voksen i Innstillinger.
 - **Verdi:** høy — treffer hver eneste skolekveld, og flytter informasjonen dit dere faktisk ser den (låseskjermen). Ingen ny registrering trengs.

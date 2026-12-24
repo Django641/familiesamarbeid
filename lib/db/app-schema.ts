@@ -40,6 +40,8 @@ export const people = pgTable("people", {
   position: integer("position").notNull().default(0),
   /** Kjennetegn AI-en bruker for å koble meldinger til riktig person (klasse, lag, skole, jobb). */
   hints: text("hints").notNull().default(""),
+  /** «I morgen»-varselet på kvelden (bare voksne). Sendes til telefonene som har varsler på. */
+  evening_push: boolean("evening_push").notNull().default(true),
   created_at: createdAt(),
 });
 
@@ -184,6 +186,25 @@ export const documents = pgTable(
     index("documents_homework_week_idx").on(t.homework_week_id),
   ]
 );
+
+/** Middagsplan: én middag per dag (Oslo-dato). */
+export const dinners = pgTable("dinners", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  title: text("title").notNull(),
+  /** Varene sist gang ingrediensene ble godkjent. Gjenbrukes neste gang samme rett planlegges. */
+  ingredients: text("ingredients").array().notNull().default(sql`'{}'::text[]`),
+  /** De av varene som ikke ble handlet fordi dere har dem hjemme. Ikke huket av neste gang. */
+  at_home: text("at_home").array().notNull().default(sql`'{}'::text[]`),
+  created_by: createdBy(),
+  created_at: createdAt(),
+  updated_at: updatedAt(),
+});
+
+/** Kveldene «I morgen»-varselet er sendt, så en dobbel kjøring ikke gir to varsler. */
+export const evening_runs = pgTable("evening_runs", {
+  day: date("day", { mode: "string" }).primaryKey(),
+  created_at: createdAt(),
+});
 
 export const push_subscriptions = pgTable("push_subscriptions", {
   id: uuid("id").primaryKey().defaultRandom(),

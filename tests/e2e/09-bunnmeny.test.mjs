@@ -57,9 +57,11 @@ test("Lekser-lenken åpner Lekser-siden, ikke 404", async () => {
 
 test("Innstillinger → Bunnmeny: Gjøremål inn (Lekser ut) vises nederst etter omlasting", async () => {
   await page.goto("/innstillinger");
-  const lekser = page.getByRole("checkbox", { name: "Lekser" });
-  const gjoremal = page.getByRole("checkbox", { name: "Gjøremål" });
+  const lekser = page.getByRole("checkbox", { name: "Lekser", exact: true });
+  const gjoremal = page.getByRole("checkbox", { name: "Gjøremål", exact: true });
   // Fem er valgt: Gjøremål kan ikke legges til før noe tas bort
+  // «force» sjekker ikke hva som ligger øverst: raden må fram fra bak bunnmenyen først.
+  await gjoremal.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await gjoremal.click({ force: true }); // aria-disabled: trykket skal ikke gjøre noe
   assert.equal(await gjoremal.getAttribute("aria-checked"), "false");
   await lekser.click();

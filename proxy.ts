@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Rask, optimistisk sjekk: sender alle uten sesjons-cookie til /login.
 // Den ekte sjekken skjer i hver side/server action/rute (requireUser / getSession).
-const PUBLIC_PREFIXES = ["/login", "/api/auth/"];
+// /api/cron/ har ingen bruker: ruta krever CRON_SECRET selv.
+const PUBLIC_PREFIXES = ["/login", "/api/auth/", "/api/cron/"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

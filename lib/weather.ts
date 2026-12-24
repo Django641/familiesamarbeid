@@ -64,6 +64,7 @@ export async function getForecast(lat: number, lng: number): Promise<DayForecast
     const res = await fetch(url, {
       headers: { "User-Agent": "Familiesamarbeid/1.0 github.com/Django641/familiesamarbeid" },
       next: { revalidate: 1800 },
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return null;
 

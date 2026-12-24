@@ -34,7 +34,7 @@ Prosjekt-skills: `/ny-funksjon`, `/db-migrasjon`, `/kvalitetssjekk`, `/idemyldri
 - **Vercel Blob** (privat) for dokumenter — opplasting direkte fra nettleser, visning via `/api/filer/[id]`
 - **Live-synk:** databasetriggere teller opp `sync_state.version`; `components/live-sync.tsx` spør `/api/sync` hvert 5. s mens appen er synlig
 - Anthropic SDK (`lib/anthropic.ts`, Claude Opus 5.6, effort low, server-side fallback) for handleliste-sortering og «Fra tekst»
-- Web push (VAPID) via `lib/push.ts`, met.no for vær (Helsfyr + Hedalen, `lib/config.ts`)
+- Web push (VAPID) via `lib/push.ts`, «I morgen»-varsel kl. 19:45 via Vercel Schedules (`vercel.json` → `/api/cron/i-morgen`, `CRON_SECRET`), met.no for vær (Helsfyr + Hedalen, `lib/config.ts`)
 - Vercel-prosjekt `familiesamarbeid` → https://familiesamarbeid.vercel.app
 
 ## Kommandoer
@@ -62,7 +62,7 @@ npm run db:migrate   # kjør migrasjoner (skjer også automatisk i Vercel-builde
 ## Sikkerhet — ufravikelig
 
 1. Aldri commit hemmeligheter. `.env.local` er gitignored; `.env.example` dokumenterer navnene.
-2. Appen er lukket: `proxy.ts` sender alle uten sesjons-cookie til `/login` (unntatt `/login` og `/api/auth/*`). Den ekte sjekken er `requireUser()` / `getSession()` i **hver** side, Server Action og API-rute.
+2. Appen er lukket: `proxy.ts` sender alle uten sesjons-cookie til `/login` (unntatt `/login`, `/api/auth/*` og `/api/cron/*`, som krever `CRON_SECRET`). Den ekte sjekken er `requireUser()` / `getSession()` i **hver** side, Server Action og API-rute.
 3. Bare e-poster i `ALLOWED_EMAILS` kan lage konto (`databaseHooks` i `lib/auth.ts`). Etter første konto kreves i tillegg invitasjonskode (`lib/invite.ts`, HMAC av e-posten) — lenken lages under Innstillinger → Tilgang.
 4. Filer i Blob er private og åpnes bare via `/api/filer/[id]` (sjekker innlogging, `Cache-Control: private`). Bare trygge typer (PDF, bilder, tekst) vises inline; alt annet lastes ned, med CSP-sandbox.
 5. `lib/db`, `lib/auth.ts`, `lib/push.ts` har `import "server-only"` — aldri importer dem i klientkode.

@@ -19,7 +19,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import webpush from "web-push";
 
-import { OWNER, PARTNER, TEST_AUTH_SECRET } from "../tests/e2e/fixtures.mjs";
+import { OWNER, PARTNER, TEST_AUTH_SECRET, TEST_CRON_SECRET } from "../tests/e2e/fixtures.mjs";
 import { startAnthropicMock } from "../tests/mocks/anthropic.mjs";
 import { startBlobMock } from "../tests/mocks/blob.mjs";
 
@@ -146,7 +146,7 @@ async function main() {
     path.join(root, "node_modules/@electric-sql/pglite-socket/dist/scripts/server.js"),
     `--db=${path.join(tmp, "db")}`,
     `--port=${pgPort}`,
-    "--max-connections=10", // uten denne kræsjer appens pg-pool
+    "--max-connections=40", // hver rute-bunt i appen har sin egen pg-pool (5), i tillegg til testenes egne
   ]);
   await waitFor("PGlite", () => canConnect(pgPort), pg, 30_000);
   const databaseUrl = `postgres://postgres:postgres@127.0.0.1:${pgPort}/postgres`;
@@ -201,6 +201,7 @@ async function main() {
     BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
     ALLOWED_EMAILS: `${OWNER.email},${PARTNER.email}`,
     NEXT_PUBLIC_APP_URL: baseUrl,
+    CRON_SECRET: TEST_CRON_SECRET,
     ANTHROPIC_API_KEY: "sk-ant-test",
     ANTHROPIC_BASE_URL: anthropic.url,
     BLOB_READ_WRITE_TOKEN: blob.readWriteToken,

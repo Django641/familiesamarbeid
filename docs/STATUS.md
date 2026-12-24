@@ -21,7 +21,9 @@ Eieren 24. des etter oppgraderingen: «Jeg merka ingen problemer» (ikke spesifi
 Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble riktig), innliming på Mac, tilbakeknapp, kjennetegn, dokumentopplasting.
 
 - [ ] Face ID (passkeys) i appen fra Hjem-skjermen på iPhone
-- [ ] Push-varsler på begge iPhoner
+- [ ] **Push-varsler på begge iPhoner** (eieren 24. des: «Jeg tror ikke vi får det nå»). Årsak ikke bekreftet. Slå på på begge telefoner og trykk «Send meg et prøvevarsel». Loggen viser `push {side, devices, delivered}` for hvert varsel: `devices: 0` = ikke slått på hos mottakeren
+- [ ] **«I morgen»-varselet** kl. 19:45 (første kveld 24. des): se etter `i-morgen {…}` i loggen
+- [ ] Middagsplan mot ekte Claude, og at skoleruta vises i kalenderen (vinterferie 22.–26. feb.)
 - [ ] Opplasting av store bilder/PDF-er (> 20 MB) til Blob fra iPhone
 - [ ] «Fra tekst»/hurtigfeltet på ekte meldinger fra Skolemelding/Spond og korte notiser («konsert i morgen kl. 20»)
 - [ ] Bilde/PDF → hendelser på ekte iPhone (HEIC-bilder fra kamera/bilder, PDF fra Filer)
@@ -32,6 +34,11 @@ Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble 
 
 ## ✅ Gjort
 
+- [x] **Varsler, middag og skolerute 24. des** (eieren: «Alt bortsett fra 2 er genialt», og varsling av beskjeder):
+  - **Varsler:** Hjem tilbyr å slå på varsler der de er av, Innstillinger viser om den andre har dem på og kan sende prøvevarsel. Hver beskjed får eget varsel (før erstattet en ny beskjed den forrige, kanskje uten lyd). Leveringen logges.
+  - **«I morgen» kl. 19:45:** avtaler, «ta med», lekser som gjenstår, frister, middag og vær. Av/på per voksen. Ingenting i morgen → ikke noe varsel. Ferier nevnes bare første og siste dag. Vercel Schedules (`vercel.json`) → `api/cron/i-morgen`, beskyttet av `CRON_SECRET`.
+  - **Middag (`/middag`, under Mer og fra Hjem):** sju dager (+ én uke til), forslag fra egne tidligere middager, AI foreslår varer som godkjennes før de havner på handlelista. Varene huskes per rett, også hva dere har hjemme.
+  - **Oslos skolerute** ut skoleåret 2027/28 som vanlige hendelser (`0007_skolerute`). Sommerferien vises som siste og første skoledag. Må fylles på for 2028/29.
 - [x] **Gjennomgang 23.–24. des:** Next 16.5.3 (sikkerhet), Anthropic SDK 1.x, Blob 3 og appens AI til Opus 5.6. Rettet, med tester: dato bakover ga flerdagshendelse (AI-kortet viser nå «Til dato»), ny vare forsvant uten nett (nå «Ikke lagret … Prøv igjen»), «I dag» og været viste gårsdagen om morgenen, lagring av slettet hendelse så vellykket ut, AI-sortering holdt igjen avkrysninger (nå egen rute `api/ai/sort-shopping`), push kunne stå på uten at serveren visste om det (feil logges nå som «push feilet»), dobbeltrad ved rask «Angre»
 - [x] **Stack byttet til Vercel-integrerte tjenester** (eierens ønske): Neon Postgres + Drizzle, Better Auth (e-post/passord + Face ID, kun `ALLOWED_EMAILS`), Vercel Blob (privat), live-synk via databasetriggere + 5-sekunders spørring. Supabase er fjernet.
 - [x] Vercel-prosjekt, Blob-lagring og miljøvariabler satt opp av Claude
@@ -77,6 +84,7 @@ Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble 
 
 ## ❌ Vurdert og droppet
 
+- **Del-snarvei fra Spond/Skolemelding** (Apple Snarveier) — eieren sa nei 24. des.
 - **Uoffisiell Spond-API med brukernavn/passord** — skjør og krever lagring av passord.
 - **Supabase** — byttet ut med Vercel-integrerte tjenester etter eierens ønske.
 - **GitHub Actions CI** — unødvendig så lenge alt går via Claude-økter som kjører `npm run check`.
@@ -99,7 +107,6 @@ Se også `docs/IDEER.md` for forslag som venter på eierens vurdering.
 - [ ] Ta stilling til idéene i `docs/IDEER.md` (produktutviklerens første runde)
 - [ ] Kalenderen: Pakke 2 (som sist, dato-chips, rediger serie, angre, ny/endret) og 3 (borte-chip, kontinuerlig rulling) — se `docs/KALENDER.md`
 - [ ] Angre ved sletting av hendelse
-- [ ] Varsel kvelden før/morgenen samme dag for hendelser (push via cron)
 
 ### P2
 - [ ] Videresend e-post til appen → hendelsesutkast (inbound e-post, f.eks. Resend) — se `docs/IDEER.md`
