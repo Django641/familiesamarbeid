@@ -34,6 +34,7 @@ Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble 
 
 ## ✅ Gjort
 
+- [x] **Værkortet tåler streng kulde 24. des:** med tosifrede minusgrader gikk tallene inn i hverandre. Nå legger symbolet seg over tallene når det er trangt. Den falske met.no-tjenesten i e2e gir −14/−22 °C, så testen måler dette på 390 og 360 px.
 - [x] **Varsler, middag og skolerute 24. des** (eieren: «Alt bortsett fra 2 er genialt», og varsling av beskjeder):
   - **Varsler:** Hjem tilbyr å slå på varsler der de er av, Innstillinger viser om den andre har dem på og kan sende prøvevarsel. Hver beskjed får eget varsel (før erstattet en ny beskjed den forrige, kanskje uten lyd). Leveringen logges.
   - **«I morgen» kl. 19:45:** avtaler, «ta med», lekser som gjenstår, frister, middag og vær. Av/på per voksen. Ingenting i morgen → ikke noe varsel. Ferier nevnes bare første og siste dag. Vercel Schedules (`vercel.json`) → `api/cron/i-morgen`, beskyttet av `CRON_SECRET`.

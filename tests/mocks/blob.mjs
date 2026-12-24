@@ -11,6 +11,8 @@
 // Lagring (privat blob-URL https://<store>.private.blob.vercel-storage.com/<sti>, som
 // tests/mocks/network.mjs sender hit med headeren x-test-original-host):
 // - GET  /<sti>               get() — med ETag og 304 ved If-None-Match
+// Vær (network.mjs sender også api.met.no hit):
+// - GET  /weatherapi/locationforecast/…  snø og −14/−22 °C
 // Kontroll for testene:
 // - GET  /__files             filene som ligger lagret (uten innhold)
 // - GET  /__log               alle kall
@@ -208,7 +210,21 @@ export async function startBlobMock({ port = 0, host = "127.0.0.1", storeId = "t
         return json(res, 200, {});
       }
 
-      // Alt annet (f.eks. met.no, som network.mjs også sender hit): svar raskt med 404.
+      // met.no (network.mjs sender værkallene hit): kaldt og snø, så værkortet får sine bredeste tall.
+      if (url.pathname.startsWith("/weatherapi/locationforecast/")) {
+        const start = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+        const timeseries = Array.from({ length: 72 }, (_, h) => ({
+          time: new Date(start + h * 3_600_000).toISOString(),
+          data: {
+            instant: { details: { air_temperature: h % 2 ? -14 : -22 } },
+            next_1_hours: { details: { precipitation_amount: 0.5 } },
+            next_6_hours: { summary: { symbol_code: "snow" } },
+          },
+        }));
+        return json(res, 200, { properties: { timeseries } });
+      }
+
+      // Alt annet: svar raskt med 404.
       blobError(res, 404, "not_found", `ukjent rute ${req.method} ${url.pathname}`);
     } catch (error) {
       blobError(res, 500, "internal_server_error", String(error));

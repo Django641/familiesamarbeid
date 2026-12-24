@@ -233,7 +233,8 @@ async function main() {
     log("Build ferdig");
   }
 
-  // 5) Start appen
+  // 5) Start appen. Next husker værsvar i 30 min på tvers av kjøringer: start uten gamle svar.
+  fs.rmSync(path.join(root, ".next/cache/fetch-cache"), { recursive: true, force: true });
   const app = run("next", node, [nextBin, "start", "-p", String(appPort), "-H", "127.0.0.1"], {
     env: { ...appEnv, NODE_OPTIONS: `${baseEnv.NODE_OPTIONS ?? ""} --import ${pathToFileURL(path.join(root, "tests/mocks/network.mjs")).href}`.trim() },
   });

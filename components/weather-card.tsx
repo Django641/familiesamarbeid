@@ -14,7 +14,7 @@ export function WeatherCard({ rows }: { rows: Array<{ name: string; forecast: Da
           <caption className="sr-only">Værmelding</caption>
           <thead>
             <tr className="text-xs text-[var(--color-muted)]">
-              <th scope="col" className="w-[28%] pb-1 text-left font-normal">
+              <th scope="col" className="w-[24%] pb-1 text-left font-normal">
                 <span className="sr-only">Sted</span>
               </th>
               {labels.map((l) => (
@@ -32,11 +32,16 @@ export function WeatherCard({ rows }: { rows: Array<{ name: string; forecast: Da
                 </th>
                 {row.forecast.map((d) => (
                   <td key={d.label} className="py-1">
-                    <span className="mr-1 text-lg" aria-hidden>
-                      {d.emoji}
+                    {/* Tosifrede minusgrader får ikke plass ved siden av symbolet: da havner symbolet over. */}
+                    <span className="flex flex-wrap items-center justify-center gap-x-1">
+                      <span className="text-lg" aria-hidden>
+                        {d.emoji}
+                      </span>
+                      <span className="whitespace-nowrap">
+                        <span className="font-semibold tabular-nums">{d.max}°</span>
+                        <span className="text-xs text-[var(--color-muted)] tabular-nums">/{d.min}°</span>
+                      </span>
                     </span>
-                    <span className="font-semibold tabular-nums">{d.max}°</span>
-                    <span className="text-xs text-[var(--color-muted)] tabular-nums">/{d.min}°</span>
                     {d.precipitation > 0 ? (
                       <span className="block text-[11px] text-[var(--color-muted)] tabular-nums">{d.precipitation} mm</span>
                     ) : null}

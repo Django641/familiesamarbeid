@@ -29,6 +29,30 @@ after(async () => {
   }
 });
 
+test("værkortet: tosifrede minusgrader går ikke inn i hverandre", async () => {
+  const size = page.viewportSize();
+  try {
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/hjem");
+      const table = page.getByRole("table", { name: "Værmelding" });
+      await table.getByText("-14°").first().waitFor();
+      const outside = await table.evaluate((t) =>
+        [...t.querySelectorAll("td, tbody th")].flatMap((cell) => {
+          const box = cell.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const text = range.getBoundingClientRect();
+          return text.left < box.left - 0.5 || text.right > box.right + 0.5 ? [`${cell.textContent}: ${Math.round(text.width)} av ${Math.round(box.width)} px`] : [];
+        })
+      );
+      assert.deepEqual(outside, [], `alt får plass i sin egen rute på ${width} px`);
+    }
+  } finally {
+    await page.setViewportSize(size);
+  }
+});
+
 test("handleliste: legg til, sorter med (falsk) AI, kryss av og rydd", async () => {
   await page.goto("/handleliste");
   for (const name of ["Kaffe", "Melk", "Brød"]) {
@@ -158,7 +182,7 @@ test("beskjeder: send og se beskjeden etter reload", async () => {
   await list.getByText("Husk gymtøy til Noa på torsdag").waitFor();
 });
 
-test("hjem viser dagens oversikt uten feil (vær fra met.no er blokkert i test)", async () => {
+test("hjem viser dagens oversikt uten feil (vær fra falsk met.no)", async () => {
   const response = await page.goto("/hjem");
   assert.equal(response.status(), 200);
   await page.getByRole("heading", { level: 1 }).waitFor();
