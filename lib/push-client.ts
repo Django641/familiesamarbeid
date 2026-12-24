@@ -9,3 +9,9 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuf
   for (let i = 0; i < rawData.length; i++) output[i] = rawData.charCodeAt(i);
   return output;
 }
+
+/** Abonnementet slik serveren lagrer det, eller null hvis nettleseren ga et ufullstendig et. */
+export function subscriptionKeys(subscription: PushSubscription) {
+  const { endpoint, keys } = subscription.toJSON();
+  return endpoint && keys?.p256dh && keys.auth ? { endpoint, p256dh: keys.p256dh, auth: keys.auth } : null;
+}

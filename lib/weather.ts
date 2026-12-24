@@ -1,8 +1,10 @@
+import { osloDateKey } from "@/lib/utils";
+
 // Værmelding fra met.no (Locationforecast 2.0 compact).
 // Gratis og uten API-nøkkel, men krever identifiserende User-Agent.
 // Svar caches i 30 min via Next fetch-cache — godt innenfor met.no sine vilkår.
 
-type MetTimeseriesEntry = {
+export type MetTimeseriesEntry = {
   time: string;
   data: {
     instant: { details: { air_temperature?: number } };
@@ -41,10 +43,6 @@ function symbolEmoji(symbolCode: string | undefined): string {
   return "🌡️";
 }
 
-function osloDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" }); // YYYY-MM-DD
-}
-
 function osloHour(iso: string): number {
   return Number(
     new Date(iso).toLocaleString("en-GB", { timeZone: "Europe/Oslo", hour: "2-digit", hour12: false })
@@ -72,66 +70,73 @@ export async function getForecast(lat: number, lng: number): Promise<DayForecast
     const json = (await res.json()) as {
       properties?: { timeseries?: MetTimeseriesEntry[] };
     };
-    const series = json.properties?.timeseries ?? [];
-    if (series.length === 0) return null;
-
-    const todayDate = osloDate(series[0].time);
-
-    type Bucket = {
-      min: number;
-      max: number;
-      precipitation: number;
-      symbols: Map<number, string>; // time på døgnet → symbol
-    };
-    const buckets = new Map<string, Bucket>();
-
-    for (const entry of series) {
-      const date = osloDate(entry.time);
-      const hour = osloHour(entry.time);
-      let bucket = buckets.get(date);
-      if (!bucket) {
-        bucket = { min: Infinity, max: -Infinity, precipitation: 0, symbols: new Map() };
-        buckets.set(date, bucket);
-      }
-
-      const temp = entry.data.instant.details.air_temperature;
-      if (typeof temp === "number") {
-        bucket.min = Math.min(bucket.min, temp);
-        bucket.max = Math.max(bucket.max, temp);
-      }
-
-      // Nedbør: timesvis der det finnes (nærmeste døgn), ellers 6-timers-steg.
-      const oneHour = entry.data.next_1_hours?.details?.precipitation_amount;
-      if (typeof oneHour === "number") {
-        bucket.precipitation += oneHour;
-      } else if (hour % 6 === 0) {
-        bucket.precipitation += entry.data.next_6_hours?.details?.precipitation_amount ?? 0;
-      }
-
-      const symbol =
-        entry.data.next_6_hours?.summary?.symbol_code ??
-        entry.data.next_12_hours?.summary?.symbol_code ??
-        entry.data.next_1_hours?.summary?.symbol_code;
-      if (symbol && !bucket.symbols.has(hour)) bucket.symbols.set(hour, symbol);
-    }
-
-    const days = Array.from(buckets.entries())
-      .filter(([, b]) => b.min !== Infinity)
-      .slice(0, 3);
-
-    return days.map(([date, b]) => {
-      // Symbol fra midt på dagen hvis mulig, ellers første tilgjengelige.
-      const symbol =
-        b.symbols.get(12) ?? b.symbols.get(6) ?? b.symbols.values().next().value;
-      return {
-        label: dayLabel(date, todayDate),
-        emoji: symbolEmoji(symbol),
-        min: Math.round(b.min),
-        max: Math.round(b.max),
-        precipitation: Math.round(b.precipitation * 10) / 10,
-      };
-    });
+    const days = toDays(json.properties?.timeseries ?? [], new Date());
+    return days.length > 0 ? days : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Slår tidsserien sammen til tre dager fra og med i dag. «I dag» kommer fra klokka, ikke fra
+ * svaret: Next kan gi oss gårsdagens mellomlagrede svar ved første åpning om morgenen.
+ */
+export function toDays(series: MetTimeseriesEntry[], now: Date): DayForecast[] {
+  const todayDate = osloDateKey(now);
+
+  type Bucket = {
+    min: number;
+    max: number;
+    precipitation: number;
+    symbols: Map<number, string>; // time på døgnet → symbol
+  };
+  const buckets = new Map<string, Bucket>();
+
+  for (const entry of series) {
+    const date = osloDateKey(entry.time);
+    if (date < todayDate) continue;
+    const hour = osloHour(entry.time);
+    let bucket = buckets.get(date);
+    if (!bucket) {
+      bucket = { min: Infinity, max: -Infinity, precipitation: 0, symbols: new Map() };
+      buckets.set(date, bucket);
+    }
+
+    const temp = entry.data.instant.details.air_temperature;
+    if (typeof temp === "number") {
+      bucket.min = Math.min(bucket.min, temp);
+      bucket.max = Math.max(bucket.max, temp);
+    }
+
+    // Nedbør: timesvis der det finnes (nærmeste døgn), ellers 6-timers-steg.
+    const oneHour = entry.data.next_1_hours?.details?.precipitation_amount;
+    if (typeof oneHour === "number") {
+      bucket.precipitation += oneHour;
+    } else if (hour % 6 === 0) {
+      bucket.precipitation += entry.data.next_6_hours?.details?.precipitation_amount ?? 0;
+    }
+
+    const symbol =
+      entry.data.next_6_hours?.summary?.symbol_code ??
+      entry.data.next_12_hours?.summary?.symbol_code ??
+      entry.data.next_1_hours?.summary?.symbol_code;
+    if (symbol && !bucket.symbols.has(hour)) bucket.symbols.set(hour, symbol);
+  }
+
+  const days = Array.from(buckets.entries())
+    .filter(([, b]) => b.min !== Infinity)
+    .slice(0, 3);
+
+  return days.map(([date, b]) => {
+    // Symbol fra midt på dagen hvis mulig, ellers første tilgjengelige.
+    const symbol =
+      b.symbols.get(12) ?? b.symbols.get(6) ?? b.symbols.values().next().value;
+    return {
+      label: dayLabel(date, todayDate),
+      emoji: symbolEmoji(symbol),
+      min: Math.round(b.min),
+      max: Math.round(b.max),
+      precipitation: Math.round(b.precipitation * 10) / 10,
+    };
+  });
 }

@@ -14,6 +14,8 @@ Se `docs/OPPSETT.md`.
 
 ## 🔎 Venter på verifisering i praksis
 
+- [ ] **Opus 5.6 med ekte innhold** (24. des): les en ukeplan, legg inn et bilde i hurtigfeltet og sorter handlelista. Se etter `parse-weekly-plan`/`parse-events` med riktig modell i loggen
+- [ ] **Etter oppgraderingen** (24. des): fortsatt innlogget på begge telefoner, Face ID, og last opp/åpne/slett en fil fra iPhone
 Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble riktig), innliming på Mac, tilbakeknapp, kjennetegn, dokumentopplasting.
 
 - [ ] Face ID (passkeys) i appen fra Hjem-skjermen på iPhone
@@ -28,6 +30,7 @@ Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble 
 
 ## ✅ Gjort
 
+- [x] **Gjennomgang 23.–24. des:** Next 16.5.3 (sikkerhet), Anthropic SDK 1.x, Blob 3 og appens AI til Opus 5.6. Rettet, med tester: dato bakover ga flerdagshendelse (AI-kortet viser nå «Til dato»), ny vare forsvant uten nett (nå «Ikke lagret … Prøv igjen»), «I dag» og været viste gårsdagen om morgenen, lagring av slettet hendelse så vellykket ut, AI-sortering holdt igjen avkrysninger (nå egen rute `api/ai/sort-shopping`), push kunne stå på uten at serveren visste om det (feil logges nå som «push feilet»), dobbeltrad ved rask «Angre»
 - [x] **Stack byttet til Vercel-integrerte tjenester** (eierens ønske): Neon Postgres + Drizzle, Better Auth (e-post/passord + Face ID, kun `ALLOWED_EMAILS`), Vercel Blob (privat), live-synk via databasetriggere + 5-sekunders spørring. Supabase er fjernet.
 - [x] Vercel-prosjekt, Blob-lagring og miljøvariabler satt opp av Claude
 - [x] **Kalender:** agenda per dag, filter per person, kategorier, flerdagsreiser, gjenta ukentlig/annenhver uke, rediger/slett (også hele serien)
@@ -62,7 +65,7 @@ Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble 
 - **Live-synk:** spørring hvert 5. s mens appen er synlig, mot en teller som databasetriggere øker. Enkelt, ingen ekstra tjeneste, og databasen sover når appen er lukket. Oppgraderingsvei hvis det trengs: Upstash Realtime.
 - **Én familie, ingen husstand-modell:** tilgang styres av `ALLOWED_EMAILS` + innlogging.
 - **Glemt passord uten e-post:** Face ID, eller den andre voksne setter nytt passord i Innstillinger.
-- **AI:** Anthropic (samme nøkkel som Hyttekompis), Claude Opus 5.5 med lav effort. OpenAI trengs ikke nå.
+- **AI:** Anthropic (samme nøkkel som Hyttekompis), Claude Opus 5.6 (byttet fra 5.5 24. des, samme pris; krever 30 dagers datalagring hos Anthropic) med lav effort for tekst og middels for bilder/PDF. Agentene følger nyeste versjon automatisk. OpenAI trengs ikke nå.
 - **Git:** én branch som deployes rett til produksjon, ingen PR-er.
 - **Handleliste:** to statuser (må kjøpes / kjøpt) — «pakket» var hytte-spesifikt.
 - **Gjentakelse:** «gjenta ukentlig» lager enkeltkopier med felles `series_id` (enkelt, redigerbart per gang).
@@ -84,19 +87,11 @@ Se også `docs/IDEER.md` for forslag som venter på eierens vurdering.
 - [ ] **Familiekalenderen i Outlook/Google/iPhone** (ICS-abonnement med hemmelig token per bruker). Ferdig bygget og testet tidligere — se `lib/ics.ts` og `app/api/ics/[token]/route.ts` i commit `50e5387`. Må tilpasses Drizzle/Neon (token-tabell + `api/ics`-rute utenfor innlogging).
 - [ ] **Spond inn i kalenderen** (Spond → Google-kalender «Barna» → iCal-import med Vercel Cron). Bygget i `lib/ics-import.ts`, `app/api/cron/sync-calendars` og `innstillinger/external-calendars.tsx` i commit `50e5387`.
 
-### Fra gjennomgangen 23. des (kontrollert i koden, venter på eierens ja)
-- [ ] **Klar på grenen `claude/kind-einstein-f881p7`, ikke i produksjon:** Next 16.5.3 (sikkerhetsrettinger), Anthropic SDK 1.x, Blob 3, øvrige pakker, og appens AI fra Opus 5.5 til 5.6. Ekte Claude må prøves av eieren etterpå.
-- [ ] Hendelse som flyttes til tidligere dato, blir flerdagshendelse (`event-form.tsx`, `draft-review.tsx`; AI-kortet viser heller ikke sluttdato)
-- [ ] Ny vare forsvinner stille uten nett (`new-shopping-item.tsx` mangler try/catch)
-- [ ] «I dag» kan være gårsdagen når appen hentes fram neste morgen (`live-sync.tsx`), og det samme for været (`weather.ts`)
-- [ ] «Lagre» på en hendelse den andre har slettet, ser vellykket ut (`kalender/actions.ts`)
-- [ ] AI-sortering holder igjen avkrysninger og nye varer til den er ferdig (`shopping-list.tsx`)
-- [ ] Push: bryteren kan stå på uten at serveren har abonnementet, og feil fra Apple logges ikke (`push-toggle.tsx`, `lib/push.ts`)
+### Fra gjennomgangen 23. des (mindre ting, ikke bestilt ennå)
 - [ ] Angre kan feile stille, og notatgrensene er ulike (4000 i beskjeder, 2000 i gjøremål)
 - [ ] «Erstatt» på ukeplan kan gi doble kalenderhendelser (`lekser/actions.ts`)
 - [ ] Festet beskjed eldre enn de 200 siste kan ikke løsnes (`beskjeder/page.tsx`)
-- [ ] Bilde/PDF i hurtigfeltet har 60 s, ukeplan 120 s: gi samme tid og en SDK-tidsgrense under den
-- [ ] Mulig vranglås mellom sortering og avkrysning (`lib/shopping-ai.ts`, ikke gjenskapt)
+- [ ] Anthropic-kall mangler egen tidsgrense under Vercels (`lib/anthropic.ts`), så et tidsavbrudd gir ingen metadata i loggen
 
 ### P1
 - [ ] Ta stilling til idéene i `docs/IDEER.md` (produktutviklerens første runde)

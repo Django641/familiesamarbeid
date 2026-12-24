@@ -34,7 +34,13 @@ export async function notifyOthers(senderUserId: string, message: string, url: s
           { TTL: 86400 }
         );
       } catch (error) {
-        const statusCode = (error as { statusCode?: number }).statusCode;
+        const { statusCode, body, message } = error as { statusCode?: number; body?: string; message?: string };
+        // Bare vert og svar i loggen — resten av adressen er hemmelig (den kan brukes til å sende varsler).
+        console.error("push feilet", {
+          host: new URL(sub.endpoint).host,
+          statusCode,
+          reason: (body || message || "ukjent").slice(0, 200),
+        });
         if (statusCode === 404 || statusCode === 410) {
           await db.delete(push_subscriptions).where(eq(push_subscriptions.id, sub.id));
         }

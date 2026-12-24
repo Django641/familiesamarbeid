@@ -4,9 +4,17 @@ import { useEffect, useState } from "react";
 import { Bell, BellOff, Loader2 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { urlBase64ToUint8Array } from "@/lib/push-client";
+import { subscriptionKeys, urlBase64ToUint8Array } from "@/lib/push-client";
 
 import { removePushSubscription, savePushSubscription } from "./actions";
+
+/** Lagrer abonnementet på serveren. Trygt å gjenta — kaster hvis det ikke gikk. */
+async function saveOnServer(subscription: PushSubscription) {
+  const keys = subscriptionKeys(subscription);
+  if (!keys) throw new Error("Ufullstendig abonnement");
+  const res = await savePushSubscription(keys);
+  if (res.error) throw new Error(res.error);
+}
 
 type PushState =
   | "loading" // sjekker støtte/eksisterende abonnement
@@ -41,11 +49,15 @@ export function PushToggle() {
         setState("denied");
         return;
       }
+      let subscription: PushSubscription | null = null;
       try {
         const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.getSubscription();
+        subscription = await registration.pushManager.getSubscription();
+        // «På» betyr at serveren også har abonnementet, ikke bare telefonen.
+        if (subscription) await saveOnServer(subscription);
         setState(subscription ? "on" : "off");
       } catch {
+        if (subscription) setError("Fikk ikke bekreftet at varsler virker. Sjekk nettet og aktiver på nytt.");
         setState("off");
       }
     }
@@ -67,12 +79,7 @@ export function PushToggle() {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(vapidKey),
       });
-      const json = subscription.toJSON();
-      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-        throw new Error("Ufullstendig abonnement");
-      }
-      const res = await savePushSubscription({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth });
-      if (res.error) throw new Error(res.error);
+      await saveOnServer(subscription);
       setState("on");
     } catch {
       setError("Klarte ikke å aktivere varsler. Prøv igjen.");

@@ -46,5 +46,5 @@ innloggingen. Kjøres en fil alene, lages eieren automatisk.
 - **Ekte Vercel Blob.** I test bruker nettleseren XHR mot Blob (som Safari); Chromium i produksjon
   strømmer opplastingen over HTTP/2 med `fetch`. Signatur- og URL-formatet er lest fra
   `@vercel/blob` og kan endre seg ved oppgradering.
-- **Neon-spesifikt** (pooling, SSL) og **web push** (VAPID er av i test).
+- **Neon-spesifikt** (pooling, SSL) og **ekte levering av push** (nettleserens abonnement er etterlignet, se `12-varsler`).
 - Live-synk testes, men den spør bare hvert 5. sekund, så den testen tar ca. 6 s.

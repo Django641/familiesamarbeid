@@ -11,7 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { UndoToast } from "@/components/ui/undo-toast";
 import type { Person, Task } from "@/lib/types";
-import { useServerState } from "@/lib/use-server-state";
+import { putBack, useServerState } from "@/lib/use-server-state";
 import { addDays, cn, dayLabel, osloDateKey } from "@/lib/utils";
 
 import { addTask, clearDoneTasks, deleteTask, restoreTasks, setTaskDone, updateTask } from "./actions";
@@ -107,13 +107,13 @@ export function TaskBoard({ tasks, people, me }: { tasks: Task[]; people: Person
     setLocal((prev) => prev.filter((t) => t.id !== task.id));
     showToast(`«${task.title}» er slettet`, async () => {
       setToast(null);
-      setLocal((prev) => [...prev, task]);
+      setLocal((prev) => putBack(prev, task));
       await track(restoreTasks([task])).catch(() => setError("Klarte ikke å angre."));
     });
     try {
       await track(deleteTask(task.id));
     } catch {
-      setLocal((prev) => [...prev, task]);
+      setLocal((prev) => putBack(prev, task));
       setError("Klarte ikke å slette. Prøv igjen.");
     }
   }
@@ -126,11 +126,11 @@ export function TaskBoard({ tasks, people, me }: { tasks: Task[]; people: Person
       const rows = res.removed ?? removed;
       showToast(rows.length === 1 ? "1 gjøremål ryddet bort" : `${rows.length} gjøremål ryddet bort`, async () => {
         setToast(null);
-        setLocal((prev) => [...prev, ...rows]);
+        setLocal((prev) => putBack(prev, ...rows));
         await track(restoreTasks(rows)).catch(() => setError("Klarte ikke å angre."));
       });
     } catch {
-      setLocal((prev) => [...prev, ...removed]);
+      setLocal((prev) => putBack(prev, ...removed));
       setError("Klarte ikke å rydde. Prøv igjen.");
     }
   }

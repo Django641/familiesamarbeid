@@ -52,6 +52,19 @@ export function emptyDraft(dateKey?: string): EventDraft {
   };
 }
 
+/**
+ * Ny startdato: sluttdatoen flyttes like mange dager, så hendelsen beholder lengden.
+ * (Ellers ble tannlegen 20. jan. som flyttes til 18. jan. en tredagers hendelse.)
+ */
+export function moveStartDate(d: Pick<EventDraft, "date" | "endDate">, date: string): Pick<EventDraft, "date" | "endDate"> {
+  // Tom dato (iPhone «Nullstill»): lengden er ukjent, så neste valgte dato blir én dag.
+  if (!date) return { date, endDate: "" };
+  const length = d.date && d.endDate > d.date ? Math.round((Date.parse(d.endDate) - Date.parse(d.date)) / 86_400_000) : 0;
+  // Ikke addDays: på Mac kommer år 0002, 0022 … mens man taster, og det leser år 0–99 som 1900-tallet.
+  const end = new Date(Date.parse(date) + length * 86_400_000);
+  return { date, endDate: length > 0 && !Number.isNaN(end.getTime()) ? end.toISOString().slice(0, 10) : date };
+}
+
 /** Gjør et utkast om til kolonner for events-tabellen. Returnerer feilmelding ved ugyldig input. */
 export type EventRowDraft = {
   title: string;

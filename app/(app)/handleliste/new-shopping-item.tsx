@@ -10,28 +10,37 @@ import { Segmented } from "@/components/ui/segmented";
 import { addShoppingItem } from "./actions";
 
 type Category = "dagligvare" | "annet";
+type NewItem = { id: string; name: string; category: Category; store: string };
 
 /** Legg til vare: ett felt + Enter. Feltet tømmes med en gang, så man kan skrive neste vare. */
 export function NewShoppingItem() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<Category>("dagligvare");
   const [store, setStore] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  /** Varer som ikke ble lagret (f.eks. uten dekning i butikken). Blir stående så lenge siden er åpen. */
+  const [failed, setFailed] = useState<NewItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-    setError(null);
     setName("");
     inputRef.current?.focus();
-    const result = await addShoppingItem({ name: trimmed, category, store });
-    if (result.error) {
-      // Legg teksten tilbake så ingenting forsvinner stille (f.eks. uten nett).
-      setName(trimmed);
-      setError("Klarte ikke å legge til. Prøv igjen.");
-    }
+    await add({ id: crypto.randomUUID(), name: trimmed, category, store });
+  }
+
+  async function add(item: NewItem) {
+    try {
+      const result = await addShoppingItem(item); // kaster uten nett
+      if (!result.error) return;
+    } catch {}
+    setFailed((prev) => [...prev, item]);
+  }
+
+  function retry() {
+    setFailed([]);
+    for (const item of failed) add(item);
   }
 
   return (
@@ -43,6 +52,7 @@ export function NewShoppingItem() {
           placeholder={category === "dagligvare" ? "Melk, brød, bananer …" : "Lyspærer, gave, maling …"}
           value={name}
           onChange={(e) => setName(e.target.value)}
+          maxLength={120}
           enterKeyHint="send"
           autoComplete="off"
         />
@@ -65,13 +75,19 @@ export function NewShoppingItem() {
           placeholder="Butikk (valgfritt), f.eks. Clas Ohlson"
           value={store}
           onChange={(e) => setStore(e.target.value)}
+          maxLength={60}
           autoComplete="off"
         />
       ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-[var(--color-danger)]">
-          {error}
-        </p>
+      {failed.length > 0 ? (
+        <div className="flex items-center gap-3">
+          <p role="alert" className="min-w-0 flex-1 text-sm break-words text-[var(--color-danger)]">
+            Ikke lagret: {failed.map((i) => i.name).join(", ")}. Sjekk nettet.
+          </p>
+          <Button type="button" variant="outline" onClick={retry}>
+            Prøv igjen
+          </Button>
+        </div>
       ) : null}
     </form>
   );

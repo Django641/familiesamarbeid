@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Check, Eraser, Loader2, Sparkles, Store as StoreIcon, Trash2 } from "lucide-react";
 
@@ -9,7 +10,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { UndoToast } from "@/components/ui/undo-toast";
 import type { ShoppingItem, ShoppingStatus } from "@/lib/types";
-import { useServerState } from "@/lib/use-server-state";
+import { putBack, useServerState } from "@/lib/use-server-state";
 import { cn } from "@/lib/utils";
 
 import {
@@ -17,7 +18,6 @@ import {
   deleteShoppingItem,
   restoreShoppingItems,
   setShoppingStatus,
-  sortShoppingList,
   updateShoppingItem,
 } from "./actions";
 
@@ -26,6 +26,7 @@ import {
 const NEXT_STATUS: Record<ShoppingStatus, ShoppingStatus> = { ma_kjopes: "kjopt", kjopt: "ma_kjopes" };
 
 export function ShoppingList({ items }: { items: ShoppingItem[] }) {
+  const router = useRouter();
   const [local, setLocal, track] = useServerState(items);
   const [sorting, setSorting] = useState(false);
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
@@ -72,13 +73,13 @@ export function ShoppingList({ items }: { items: ShoppingItem[] }) {
     setLocal((prev) => prev.filter((i) => i.id !== item.id));
     showToast(`«${item.name}» er fjernet`, async () => {
       setToast(null);
-      setLocal((prev) => [...prev, item]);
+      setLocal((prev) => putBack(prev, item));
       await track(restoreShoppingItems([item])).catch(() => setError("Klarte ikke å angre."));
     });
     try {
       await track(deleteShoppingItem(item.id));
     } catch {
-      setLocal((prev) => [...prev, item]);
+      setLocal((prev) => putBack(prev, item));
       setError("Klarte ikke å fjerne varen.");
     }
   }
@@ -91,11 +92,11 @@ export function ShoppingList({ items }: { items: ShoppingItem[] }) {
       const rows = res.removed ?? removed;
       showToast(rows.length === 1 ? "1 vare ryddet bort" : `${rows.length} varer ryddet bort`, async () => {
         setToast(null);
-        setLocal((prev) => [...prev, ...rows]);
+        setLocal((prev) => putBack(prev, ...rows));
         await track(restoreShoppingItems(rows)).catch(() => setError("Klarte ikke å angre."));
       });
     } catch {
-      setLocal((prev) => [...prev, ...removed]);
+      setLocal((prev) => putBack(prev, ...removed));
       setError("Klarte ikke å rydde lista.");
     }
   }
@@ -105,8 +106,11 @@ export function ShoppingList({ items }: { items: ShoppingItem[] }) {
     setSorting(true);
     setError(null);
     try {
-      const res = await sortShoppingList();
-      if (res.error) setError(res.error);
+      // fetch, ikke Server Action — se app/api/ai/sort-shopping/route.ts.
+      const res = await fetch("/api/ai/sort-shopping", { method: "POST" });
+      const { error: message } = (await res.json()) as { error?: string };
+      if (message) setError(message);
+      else router.refresh();
     } catch {
       setError("Sortering feilet. Prøv igjen.");
     } finally {

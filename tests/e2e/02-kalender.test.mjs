@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { CHILDREN, OWNER } from "./fixtures.mjs";
-import { insertEvent, launch, loggedIn, oslo, osloDay, peopleIds, sql, trackErrors } from "./helpers.mjs";
+import { alert, insertEvent, launch, loggedIn, oslo, osloDay, peopleIds, sql, trackErrors } from "./helpers.mjs";
 
 let browser;
 let context;
@@ -98,4 +98,30 @@ test("ugyldig ?fra= og ?uker= gir ikke serverfeil", async () => {
   }
   await page.goto("/kalender?fra=2026-13-45&uker=999");
   assert.equal(await weeks().count(), 60); // maks 60 uker
+});
+
+// Funnet i gjennomgangen 23. des: sluttdatoen ble stående igjen, så hendelsen ble tre dager lang.
+test("hendelse flyttet til en tidligere dato varer fortsatt én dag", async () => {
+  const [from, to] = [osloDay(6), osloDay(4)];
+  const id = await insertEvent({ title: "K-Tannlege", start: oslo(from, "14:00"), end: oslo(from, "15:00") });
+  await page.goto(`/kalender/${id}`);
+  await page.getByLabel("Dato", { exact: true }).fill(to);
+  assert.equal(await page.getByLabel("Til dato").inputValue(), to);
+  await page.getByRole("button", { name: "Lagre endringer" }).click();
+  await page.waitForURL(/\/kalender$/);
+  const [row] = await sql("select starts_at, ends_at from events where id = $1", [id]);
+  assert.equal(new Date(row.starts_at).toISOString(), oslo(to, "14:00"));
+  assert.equal(new Date(row.ends_at).toISOString(), oslo(to, "15:00"));
+});
+
+test("lagring av en hendelse den andre har slettet, gir beskjed", async () => {
+  const id = await insertEvent({ title: "K-Slettet", start: oslo(osloDay(5), "10:00") });
+  // Uten live-synk, som ellers viser «finnes ikke» innen fem sekunder.
+  await page.route("**/api/sync", (route) => route.abort());
+  await page.goto(`/kalender/${id}`);
+  await sql("delete from events where id = $1", [id]);
+  await page.getByLabel("Hva skjer?").fill("K-Slettet, ny tittel");
+  await page.getByRole("button", { name: "Lagre endringer" }).click();
+  assert.match(await alert(page).textContent(), /endret eller slettet på den andre telefonen/);
+  await page.unroute("**/api/sync");
 });

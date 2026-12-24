@@ -12,15 +12,15 @@ Hovedøkta er **prosjektleder** (se `.claude/agents/prosjektleder.md`; kan også
 
 | Agent | Modell | Brukes til |
 |---|---|---|
-| `database` | Opus 5.5 | Drizzle-skjema, migrasjoner, Neon, innlogging, `lib/types.ts` |
-| `frontend` | Sonnet 5.5 | Sider, komponenter, mobil-UX, tilgjengelighet |
-| `integrasjoner` | Sonnet 5.5 | AI-ruter, push, Blob-filer, vær, senere ICS/Spond |
-| `kvalitetskontroll` | Opus 5.5 | Uavhengig review før push — leser kode (bare lesetilgang) |
-| `testansvarlig` | Sonnet 5.5 | Skriver og kjører tester (`npm test`, `npm run e2e`) — kjører koden |
-| `produktutvikler` | Opus 5.5 | Frie forslag eieren ikke har bedt om → `docs/IDEER.md` |
-| `ux-designer` | Opus 5.5 | Visninger, flyt og skisser før noe bygges (bare lesetilgang) |
-| `brukerstemme` | Sonnet 5.5 | Tester forslag mot familiens hverdag — «ville vi brukt dette?» |
-| `utforsker` | Haiku 5.5 | Raske søk i kodebasen (valgfri — kodebasen er liten) |
+| `database` | Opus | Drizzle-skjema, migrasjoner, Neon, innlogging, `lib/types.ts` |
+| `frontend` | Sonnet | Sider, komponenter, mobil-UX, tilgjengelighet |
+| `integrasjoner` | Sonnet | AI-ruter, push, Blob-filer, vær, senere ICS/Spond |
+| `kvalitetskontroll` | Opus | Uavhengig review før push — leser kode (bare lesetilgang) |
+| `testansvarlig` | Sonnet | Skriver og kjører tester (`npm test`, `npm run e2e`) — kjører koden |
+| `produktutvikler` | Opus | Frie forslag eieren ikke har bedt om → `docs/IDEER.md` |
+| `ux-designer` | Opus | Visninger, flyt og skisser før noe bygges (bare lesetilgang) |
+| `brukerstemme` | Sonnet | Tester forslag mot familiens hverdag — «ville vi brukt dette?» |
+| `utforsker` | Haiku | Raske søk i kodebasen (valgfri — kodebasen er liten) |
 
 Begrunnelse og når man bør overstyre modell: `docs/AGENTER.md`. Forslag fra `produktutvikler` bygges ikke uten eierens ja. **Små rettelser** (1–3 filer, tydelig årsak) gjør prosjektlederen selv; større funksjoner og dyp datamodell-/integrasjonsjobb delegeres. Kvalitetsporten gjelder uansett.
 
@@ -33,7 +33,7 @@ Prosjekt-skills: `/ny-funksjon`, `/db-migrasjon`, `/kvalitetssjekk`, `/idemyldri
 - **Better Auth** (`lib/auth.ts`) i samme database: e-post/passord + Face ID (passkeys), bare e-poster i `ALLOWED_EMAILS`
 - **Vercel Blob** (privat) for dokumenter — opplasting direkte fra nettleser, visning via `/api/filer/[id]`
 - **Live-synk:** databasetriggere teller opp `sync_state.version`; `components/live-sync.tsx` spør `/api/sync` hvert 5. s mens appen er synlig
-- Anthropic SDK (`lib/anthropic.ts`, Claude Opus 5.5, effort low, server-side fallback) for handleliste-sortering og «Fra tekst»
+- Anthropic SDK (`lib/anthropic.ts`, Claude Opus 5.6, effort low, server-side fallback) for handleliste-sortering og «Fra tekst»
 - Web push (VAPID) via `lib/push.ts`, met.no for vær (Helsfyr + Hedalen, `lib/config.ts`)
 - Vercel-prosjekt `familiesamarbeid` → https://familiesamarbeid.vercel.app
 

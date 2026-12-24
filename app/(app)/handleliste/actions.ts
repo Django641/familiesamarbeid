@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, ne } from "drizzle-orm";
+import { asc, eq, inArray, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { z } from "zod";
@@ -9,12 +9,14 @@ import { db } from "@/lib/db";
 import { shopping_items } from "@/lib/db/schema";
 import { notifyOthers } from "@/lib/push";
 import { requireUser } from "@/lib/session";
-import { placeGrocery, sortGroceries } from "@/lib/shopping-ai";
+import { placeGrocery } from "@/lib/shopping-ai";
 import type { ShoppingItem } from "@/lib/types";
 
 type Result = { error?: string };
 
 const ItemInput = z.object({
+  /** Laget på telefonen, så «Prøv igjen» ikke gir dobbel vare når bare svaret forsvant. */
+  id: z.uuid().optional(),
   name: z.string().trim().min(1).max(120),
   category: z.enum(["dagligvare", "annet"]),
   store: z.string().trim().max(60).optional(),
@@ -29,12 +31,14 @@ export async function addShoppingItem(input: z.input<typeof ItemInput>): Promise
   const user = await requireUser();
   const parsed = ItemInput.safeParse(input);
   if (!parsed.success) return { error: "Skriv inn en vare." };
-  const { name, category, store } = parsed.data;
+  const { id, name, category, store } = parsed.data;
 
   const [row] = await db
     .insert(shopping_items)
-    .values({ name, category, store: category === "annet" ? store || null : null, created_by: user.id })
+    .values({ id, name, category, store: category === "annet" ? store || null : null, created_by: user.id })
+    .onConflictDoNothing()
     .returning({ id: shopping_items.id });
+  if (!row) return done(); // var alt lagret
 
   after(async () => {
     await Promise.all([
@@ -72,7 +76,25 @@ export async function deleteShoppingItem(id: string): Promise<Result> {
 /** Fjerner alt som er kjøpt. Returnerer radene så klienten kan tilby «Angre». */
 export async function clearBought(): Promise<Result & { removed?: ShoppingItem[] }> {
   await requireUser();
-  const removed = await db.delete(shopping_items).where(ne(shopping_items.status, "ma_kjopes")).returning();
+  const removed = await db.transaction(async (tx) => {
+    // Lås i samme rekkefølge som AI-sorteringen (lib/shopping-ai.ts), ellers kan de to låse hverandre.
+    const rows = await tx
+      .select({ id: shopping_items.id })
+      .from(shopping_items)
+      .where(ne(shopping_items.status, "ma_kjopes"))
+      .orderBy(asc(shopping_items.id))
+      .for("update");
+    if (rows.length === 0) return [];
+    return tx
+      .delete(shopping_items)
+      .where(
+        inArray(
+          shopping_items.id,
+          rows.map((r) => r.id)
+        )
+      )
+      .returning();
+  });
   revalidatePath("/", "layout");
   return { removed };
 }
@@ -97,15 +119,3 @@ export async function restoreShoppingItems(items: ShoppingItem[]): Promise<Resul
   await db.insert(shopping_items).values(parsed.data).onConflictDoNothing();
   return done();
 }
-
-export async function sortShoppingList(): Promise<Result> {
-  await requireUser();
-  try {
-    const result = await sortGroceries();
-    if (result.error) return result;
-  } catch (error) {
-    return { error: `AI-feil: ${error instanceof Error ? error.message : "ukjent"}` };
-  }
-  return done();
-}
-

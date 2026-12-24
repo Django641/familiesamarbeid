@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, notInArray } from "drizzle-orm";
+import { after } from "next/server";
 import { z } from "zod";
 
 import { isAiConfigured, structuredCall } from "@/lib/anthropic";
@@ -63,6 +64,7 @@ export async function sortGroceries(): Promise<{ error?: string }> {
     system: SORT_SYSTEM,
     user: `Sorter denne handlelisten etter butikk-rekkefølge:\n\n${items.map((it, i) => `${i + 1}. ${it.name}`).join("\n")}`,
     schema: SORT_SCHEMA,
+    onMeta: (meta) => console.log("sort-shopping", JSON.stringify({ items: items.length, ...meta })),
   });
   const parsed = z.object({ ordered: z.array(z.number().int()) }).safeParse(raw);
   if (!parsed.success) return { error: "AI-en klarte ikke å sortere lista. Prøv igjen." };
@@ -81,14 +83,30 @@ export async function sortGroceries(): Promise<{ error?: string }> {
   });
 
   await db.transaction(async (tx) => {
-    // Lås synk-telleren FØRST (samme rekkefølge som trigger-oppdateringer fra andre
-    // endringer), så vi ikke får deadlock med den andre telefonen.
-    await tx.execute(sql`select 1 from sync_state where id = 1 for update`);
+    // Lås alle varene FØRST. En avkrysning låser varen og deretter synk-telleren (triggeren);
+    // låste vi telleren før varene, kunne de to ventet på hverandre (deadlock).
+    await tx
+      .select({ id: shopping_items.id })
+      .from(shopping_items)
+      .where(inArray(shopping_items.id, orderedIds))
+      .orderBy(asc(shopping_items.id))
+      .for("update");
     for (const [i, id] of orderedIds.entries()) {
       await tx.update(shopping_items).set({ sort_order: i + 1 }).where(eq(shopping_items.id, id));
     }
   });
+  after(() => placeLateItems(orderedIds));
   return {};
+}
+
+/** Varer lagt til mens AI-en sorterte, ble plassert ut fra den gamle rekkefølgen — plasser dem på nytt. */
+async function placeLateItems(sortedIds: string[]) {
+  const late = await db
+    .update(shopping_items)
+    .set({ sort_order: null })
+    .where(and(eq(shopping_items.category, "dagligvare"), notInArray(shopping_items.id, sortedIds)))
+    .returning({ id: shopping_items.id });
+  for (const { id } of late) await placeGrocery(id);
 }
 
 /**

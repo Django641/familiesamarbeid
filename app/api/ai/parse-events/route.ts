@@ -7,7 +7,7 @@ import { EVENT_CATEGORIES } from "@/lib/config";
 import { getSession } from "@/lib/session";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120; // bilde/PDF med «medium» effort, som ukeplanen
 
 // «Lim inn tekst → hendelser»: tolker en melding (Spond, Skolemelding, e-post,
 // SMS), et bilde (skjermbilde, foto av et skriv) eller en PDF til kalenderutkast.

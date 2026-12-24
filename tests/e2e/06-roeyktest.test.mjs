@@ -4,18 +4,19 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 
 import { PARTNER } from "./fixtures.mjs";
-import { aiRequests, launch, loggedIn, resetAi, sql, trackErrors, waitUntil } from "./helpers.mjs";
+import { aiRequests, alert, launch, loggedIn, nextAiResponse, oslo, osloDay, resetAi, sql, trackErrors, waitUntil } from "./helpers.mjs";
 
 /** Venter til server-actionen er lagret, så en reload ikke avbryter den. */
 const saved = (query, params, what) => waitUntil(async () => (await sql(query, params)).length > 0, what);
 
 let browser;
+let context;
 let page;
 let errors;
 
 before(async () => {
   browser = await launch();
-  ({ page } = await loggedIn(browser));
+  ({ context, page } = await loggedIn(browser));
   errors = trackErrors(page);
   await resetAi();
 });
@@ -50,6 +51,65 @@ test("handleliste: legg til, sorter med (falsk) AI, kryss av og rydd", async () 
   await page.reload();
   await page.getByRole("button", { name: "Rediger Kaffe" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Rediger Melk" }).count(), 0);
+});
+
+test("handleliste: avkrysning lagres mens AI-en fortsatt sorterer", async () => {
+  await nextAiResponse({ kind: "ordered", output: { ordered: [2, 1] }, delayMs: 4000 });
+  await page.getByRole("button", { name: "Sorter som i butikken" }).click();
+  const sorting = page.getByRole("button", { name: "Sorterer …" });
+  await sorting.waitFor();
+  await page.getByRole("button", { name: "Kaffe: marker som kjøpt" }).click();
+  await saved("select 1 from shopping_items where name = 'Kaffe' and status = 'kjopt'", [], "avkrysningen lagret");
+  await page.getByLabel("Ny vare").fill("Te");
+  await page.keyboard.press("Enter");
+  await saved("select 1 from shopping_items where name = 'Te'", [], "ny vare lagret");
+  assert.equal(await sorting.count(), 1, "sorteringen er ikke ferdig ennå");
+  await page.getByRole("button", { name: "Sorter som i butikken" }).waitFor();
+  // Te kom til mens AI-en sorterte: plasseres én gang da, og på nytt i den ferdige rekkefølgen.
+  const placed = async () => (await aiRequests()).filter((r) => r.kind === "place_after" && r.text.endsWith("Ny vare: Te"));
+  await waitUntil(async () => (await placed()).length === 2, "Te plassert på nytt");
+  assert.match((await placed())[1].text, /1\. Brød\n2\. Kaffe/);
+  await saved("select 1 from shopping_items where name = 'Te' and sort_order is not null", [], "Te har fått plass");
+  await sql("delete from shopping_items where name = 'Te'");
+  assert.deepEqual(
+    (await sql("select name, status from shopping_items where category = 'dagligvare' order by sort_order")).map((r) => `${r.name} ${r.status}`),
+    ["Brød ma_kjopes", "Kaffe kjopt"]
+  );
+  await page.getByRole("button", { name: "Kaffe: marker som ikke kjøpt" }).click();
+  await saved("select 1 from shopping_items where name = 'Kaffe' and status = 'ma_kjopes'", [], "avkrysningen fjernet");
+});
+
+test("handleliste: varer skrevet uten nett blir stående og kan sendes på nytt", async () => {
+  await context.setOffline(true);
+  for (const name of ["Smør", "Ost"]) {
+    await page.getByLabel("Ny vare").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await alert(page).filter({ hasText: "Ikke lagret: Smør, Ost" }).waitFor();
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Prøv igjen" }).click();
+  for (const name of ["Smør", "Ost"]) await page.getByRole("button", { name: `Rediger ${name}` }).waitFor();
+  assert.equal(await page.getByText("Ikke lagret").count(), 0);
+  await sql("delete from shopping_items where name in ('Smør', 'Ost')");
+});
+
+test("handleliste: «Prøv igjen» gir ikke dobbel vare når bare svaret forsvant", async () => {
+  const loseAnswer = async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fetch(); // serveren lagrer …
+    await route.abort(); // … men telefonen mister dekningen før svaret
+  };
+  await page.route("**/handleliste", loseAnswer);
+  await page.getByLabel("Ny vare").fill("Rømme");
+  await page.keyboard.press("Enter");
+  await alert(page).filter({ hasText: "Ikke lagret: Rømme" }).waitFor();
+  await page.unroute("**/handleliste", loseAnswer);
+  await page.getByRole("button", { name: "Prøv igjen" }).click();
+  await page.getByText("Ikke lagret").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Rediger Rømme" }).waitFor();
+  await page.waitForLoadState("networkidle").catch(() => {});
+  assert.equal((await sql("select 1 from shopping_items where name = 'Rømme'")).length, 1);
+  await sql("delete from shopping_items where name = 'Rømme'");
 });
 
 test("handleliste: ny vare synes på den andre telefonen uten å laste på nytt", async () => {
@@ -102,4 +162,29 @@ test("hjem viser dagens oversikt uten feil (vær fra met.no er blokkert i test)"
   const response = await page.goto("/hjem");
   assert.equal(response.status(), 200);
   await page.getByRole("heading", { level: 1 }).waitFor();
+});
+
+test("nytt døgn: siden hentes på nytt selv om ingen har endret noe", async () => {
+  const phone = await context.newPage();
+  await phone.clock.install({ time: new Date(oslo(osloDay(0), "23:50")) });
+  const firstSync = phone.waitForResponse("**/api/sync");
+  await phone.goto("/hjem");
+  await firstSync;
+  const refreshes = [];
+  phone.on("request", (r) => {
+    // router.refresh() ber om hele siden på nytt («refetch» i rutetreet). Next henter også
+    // metadata og forhåndslaster /hjem fra bunnmenyen — det er noe annet.
+    const tree = decodeURIComponent(r.headers()["next-router-state-tree"] ?? "");
+    if (tree.includes("refetch") && new URL(r.url()).pathname === "/hjem") refreshes.push(r.url());
+  });
+
+  const secondSync = phone.waitForResponse("**/api/sync");
+  await phone.clock.fastForward("05:00");
+  await secondSync;
+  await phone.waitForTimeout(300);
+  assert.equal(refreshes.length, 0, "samme dag, ingen endring: ingen ny henting");
+
+  await phone.clock.fastForward("10:00"); // nå er klokka 00:05
+  await waitUntil(() => refreshes.length > 0, "ny henting etter midnatt");
+  await phone.close();
 });

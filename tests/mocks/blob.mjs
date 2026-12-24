@@ -1,4 +1,4 @@
-// Falsk Vercel Blob for e2e-testene. Implementerer akkurat de kallene @vercel/blob 2.x gjør
+// Falsk Vercel Blob for e2e-testene. Implementerer akkurat de kallene @vercel/blob 3.x gjør
 // i dokumentflyten (lest fra node_modules/@vercel/blob/dist):
 //
 // API (serveren peker hit via VERCEL_BLOB_API_URL, nettleseren rutes hit av testen):

@@ -7,6 +7,7 @@ import {
   draftToRow,
   expandRepeat,
   MAX_REPEATS,
+  moveStartDate,
   repeatDates,
   repeatSummary,
   type EventDraft,
@@ -38,6 +39,30 @@ function error(d: Partial<EventDraft>) {
   assert.ok("error" in result, "ventet feilmelding");
   return result.error;
 }
+
+describe("moveStartDate", () => {
+  const move = (date: string, endDate: string, to: string) => moveStartDate({ date, endDate }, to);
+
+  test("éndagshendelse forblir én dag, både framover og bakover", () => {
+    assert.deepEqual(move("2027-01-20", "2027-01-20", "2027-01-18"), { date: "2027-01-18", endDate: "2027-01-18" });
+    assert.deepEqual(move("2027-01-20", "2027-01-20", "2027-02-02"), { date: "2027-02-02", endDate: "2027-02-02" });
+  });
+
+  test("flerdagshendelse beholder lengden, også over sommertid-skiftet", () => {
+    assert.deepEqual(move("2026-11-03", "2026-11-05", "2026-10-24"), { date: "2026-10-24", endDate: "2026-10-26" });
+  });
+
+  test("årstall tastet på Mac: mellomverdiene ødelegger ikke lengden", () => {
+    let d = { date: "2026-12-20", endDate: "2026-12-22" };
+    for (const year of ["0002", "0020", "0202", "2027"]) d = moveStartDate(d, `${year}-12-20`);
+    assert.deepEqual(d, { date: "2027-12-20", endDate: "2027-12-22" });
+  });
+
+  test("tømt dato gir én dag når en ny velges", () => {
+    assert.deepEqual(move("2027-01-20", "2027-01-20", ""), { date: "", endDate: "" });
+    assert.deepEqual(move("", "", "2027-01-18"), { date: "2027-01-18", endDate: "2027-01-18" });
+  });
+});
 
 describe("draftToRow", () => {
   test("tidsbestemt hendelse lagres i UTC, sted trimmes, tom beskrivelse blir null", () => {

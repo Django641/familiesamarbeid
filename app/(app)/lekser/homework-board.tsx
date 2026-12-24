@@ -13,7 +13,7 @@ import { UndoToast } from "@/components/ui/undo-toast";
 import { groupWeek, type HomeworkEntry, weekLabel, weekdayShort } from "@/lib/homework";
 import type { Person } from "@/lib/types";
 import { isoWeek } from "@/lib/week-layout";
-import { useServerState } from "@/lib/use-server-state";
+import { putBack, useServerState } from "@/lib/use-server-state";
 import { addDays, cn, dayLabel } from "@/lib/utils";
 
 import { addHomeworkItem, deleteHomeworkItem, restoreHomeworkItem, setHomeworkDone, updateHomeworkItem } from "./actions";
@@ -137,7 +137,7 @@ export function HomeworkBoard({
     setLocal((prev) => prev.filter((e) => e.id !== entry.id));
     showToast(`«${entry.text}» er slettet`, async () => {
       setToast(null);
-      setLocal((prev) => [...prev, entry]);
+      setLocal((prev) => putBack(prev, entry));
       await track(
         restoreHomeworkItem({
           id: entry.id,
@@ -157,7 +157,7 @@ export function HomeworkBoard({
     try {
       await track(deleteHomeworkItem(entry.id));
     } catch {
-      setLocal((prev) => [...prev, entry]);
+      setLocal((prev) => putBack(prev, entry));
       setError("Klarte ikke å slette. Prøv igjen.");
     }
   }

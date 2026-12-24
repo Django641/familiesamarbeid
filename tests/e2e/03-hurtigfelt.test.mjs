@@ -144,6 +144,27 @@ test("heldagsforslag kan endres til klokkeslett før lagring", async () => {
   await sql("delete from events where title = 'Familiesamling Horten'");
 });
 
+test("forslag over flere dager viser sluttdatoen, og den følger med når startdatoen flyttes", async () => {
+  const [date, end] = [osloDay(20), osloDay(22)];
+  await nextAiResponse({
+    kind: "events",
+    output: { events: [aiEvent({ title: "Bergenstur", date, end_date: end, all_day: true, start_time: "" })], explanation: "" },
+  });
+  await field().fill("Bergen i tre dager");
+  await page.getByRole("button", { name: "Legg inn" }).click();
+  await titleInput().waitFor();
+  const endInput = page.getByLabel("Til dato");
+  assert.equal(await endInput.inputValue(), end);
+  await page.getByRole("textbox", { name: "Dato", exact: true }).fill(osloDay(15));
+  assert.equal(await endInput.inputValue(), osloDay(17));
+
+  await page.getByRole("button", { name: "Lagre 1 i kalenderen" }).click();
+  await page.getByRole("status").filter({ hasText: "«Bergenstur» er lagt i kalenderen" }).waitFor();
+  const [row] = await sql("delete from events where title = 'Bergenstur' returning starts_at, ends_at");
+  assert.equal(new Date(row.starts_at).toISOString(), oslo(osloDay(15)));
+  assert.equal(new Date(row.ends_at).toISOString(), oslo(osloDay(17)));
+});
+
 test("tomt AI-svar viser forklaringen fra Claude", async () => {
   await nextAiResponse({ output: { events: [], explanation: "Teksten inneholder ingen datoer." } });
   await field().fill("Hei, hvordan går det?");
@@ -152,6 +173,14 @@ test("tomt AI-svar viser forklaringen fra Claude", async () => {
     await alert(page).textContent(),
     "Fant ingen hendelser med dato i teksten. Teksten inneholder ingen datoer."
   );
+});
+
+test("svar som ikke fulgte skjemaet, forkastes med feilmelding", async () => {
+  await nextAiResponse({ stop_reason: "schema_enforcement_failed", output: { events: [aiEvent({ title: "Halvferdig" })], explanation: "" } });
+  await field().fill("Konsert i morgen kl 20");
+  await page.getByRole("button", { name: "Legg inn" }).click();
+  await alert(page).waitFor();
+  assert.equal(await titleInput().count(), 0);
 });
 
 test("feil fra Claude gir norsk melding, ikke rå feil", async () => {

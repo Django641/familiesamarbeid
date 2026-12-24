@@ -156,6 +156,7 @@ export async function startAnthropicMock({ port = 0, host = "127.0.0.1", quiet =
           (q) => (!q.kind || q.kind === record.kind) && (!q.match || attachmentText.includes(q.match))
         );
         const planned = index >= 0 ? queue.splice(index, 1)[0] : null;
+        if (planned?.delayMs) await new Promise((r) => setTimeout(r, planned.delayMs));
         if (planned?.status && planned.status >= 400) {
           return json(
             res,

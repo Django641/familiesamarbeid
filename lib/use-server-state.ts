@@ -31,3 +31,11 @@ export function useServerState<T>(serverValue: T) {
 
   return [local, setLocal, track] as const;
 }
+
+/**
+ * Legger rader tilbake (angre, eller tilbakerulling når sletting feilet) uten dobbeltrad:
+ * rett etter et svar kan lista et øyeblikk vise forrige server-data, der raden fortsatt er med.
+ */
+export function putBack<T extends { id: string }>(list: T[], ...rows: T[]): T[] {
+  return [...list.filter((x) => !rows.some((r) => r.id === x.id)), ...rows];
+}

@@ -51,8 +51,9 @@ test("API-rutene sjekker sesjonen selv (falsk cookie slipper forbi proxy, men ik
     upload: (await r.post("/api/filer/upload", { headers, data: { type: "blob.generate-presigned-url", payload: {} }, maxRedirects: 0 })).status(),
     fil: (await r.get("/api/filer/123e4567-e89b-12d3-a456-426614174000", { headers, maxRedirects: 0 })).status(),
     ai: (await r.post("/api/ai/parse-events", { headers, data: { text: "Konsert i morgen" }, maxRedirects: 0 })).status(),
+    sorter: (await r.post("/api/ai/sort-shopping", { headers, maxRedirects: 0 })).status(),
   };
-  assert.deepEqual(statuses, { sync: 401, upload: 401, fil: 401, ai: 401 });
+  assert.deepEqual(statuses, { sync: 401, upload: 401, fil: 401, ai: 401, sorter: 401 });
   await context.close();
 });
 

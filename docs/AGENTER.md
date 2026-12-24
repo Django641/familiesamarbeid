@@ -6,16 +6,16 @@ Oppsettet følger Claude Code-praksis per oktober 2026: én hovedøkt som orkest
 
 | Agent | Modell / effort | Verktøy | Minne | Hvorfor denne modellen |
 |---|---|---|---|---|
-| **prosjektleder** (hovedøkta) | Opus 5.5 / high | alle | prosjekt | Planlegging, prioritering og helhetsvurderinger tjener mest på den sterkeste modellen. |
-| **produktutvikler** | Opus 5.5 / high | les + nett + `docs/IDEER.md` | prosjekt | Åpen, uklar idéutvikling — her betaler dybde og dømmekraft seg. Får frihet til å foreslå ting eieren ikke har bedt om. |
-| **ux-designer** | Opus 5.5 / high | les + nett | prosjekt | Visninger og interaksjon (f.eks. kalenderen) er avveininger med mange hensyn; dømmekraft lønner seg før det bygges. |
-| **brukerstemme** | Sonnet 5.5 / medium | bare lesing | prosjekt | Spiller familiens hverdag mot forslag. Krever lite resonnement, men skal kjøres ofte — Sonnet er nok. |
-| **database** | Opus 5.5 / high | les/skriv/Bash | – | Skjema, migrasjoner og innlogging er sikkerhetskritiske og vanskelige å reversere. |
-| **kvalitetskontroll** | Opus 5.5 / high | bare lesing + Bash | prosjekt | Skal finne feil andre har oversett; billigere å fange dem her enn i produksjon. Leser kode, kjører den ikke. |
-| **testansvarlig** | Sonnet 5.5 / medium | les/skriv/Bash | prosjekt | Skriver og kjører tester mot lokal database og falske Claude/Blob-tjenester. Mest mekanisk arbeid → Sonnet; gi `model: opus` for uvanlig vanskelige oppsett (som første versjon av test-harnessen). |
-| **frontend** | Sonnet 5.5 / medium | les/skriv/Bash | – | Godt spesifisert UI-arbeid i stort volum; Sonnet er rask og sterk nok, til halv pris av Opus. |
-| **integrasjoner** | Sonnet 5.5 / high | les/skriv/Bash + nett | – | Mye «følg API-dokumentasjonen»-arbeid (AI, push, Blob, vær). High effort fordi eksterne API-er endrer seg. |
-| **utforsker** | Haiku 5.5 / low | bare lesing | – | Søk i kodebasen — mekanisk, og Haiku er raskest og billigst. Valgfri: kodebasen er så liten at prosjektlederen ofte søker selv. |
+| **prosjektleder** (hovedøkta) | Opus / high | alle | prosjekt | Planlegging, prioritering og helhetsvurderinger tjener mest på den sterkeste modellen. |
+| **produktutvikler** | Opus / high | les + nett + `docs/IDEER.md` | prosjekt | Åpen, uklar idéutvikling — her betaler dybde og dømmekraft seg. Får frihet til å foreslå ting eieren ikke har bedt om. |
+| **ux-designer** | Opus / high | les + nett | prosjekt | Visninger og interaksjon (f.eks. kalenderen) er avveininger med mange hensyn; dømmekraft lønner seg før det bygges. |
+| **brukerstemme** | Sonnet / medium | bare lesing | prosjekt | Spiller familiens hverdag mot forslag. Krever lite resonnement, men skal kjøres ofte — Sonnet er nok. |
+| **database** | Opus / high | les/skriv/Bash | – | Skjema, migrasjoner og innlogging er sikkerhetskritiske og vanskelige å reversere. |
+| **kvalitetskontroll** | Opus / high | bare lesing + Bash | prosjekt | Skal finne feil andre har oversett; billigere å fange dem her enn i produksjon. Leser kode, kjører den ikke. |
+| **testansvarlig** | Sonnet / medium | les/skriv/Bash | prosjekt | Skriver og kjører tester mot lokal database og falske Claude/Blob-tjenester. Mest mekanisk arbeid → Sonnet; gi `model: opus` for uvanlig vanskelige oppsett (som første versjon av test-harnessen). |
+| **frontend** | Sonnet / medium | les/skriv/Bash | – | Godt spesifisert UI-arbeid i stort volum; Sonnet er rask og sterk nok, til halv pris av Opus. |
+| **integrasjoner** | Sonnet / high | les/skriv/Bash + nett | – | Mye «følg API-dokumentasjonen»-arbeid (AI, push, Blob, vær). High effort fordi eksterne API-er endrer seg. |
+| **utforsker** | Haiku / low | bare lesing | – | Søk i kodebasen — mekanisk, og Haiku er raskest og billigst. Valgfri: kodebasen er så liten at prosjektlederen ofte søker selv. |
 
 Prinsippet (Anthropic, «Choosing a Claude model and effort level», juli 2026): mindre modell for rutinepregede og presist beskrevne oppgaver, større modell for vanskelige feil, ukjente domener og arkitektur. Behold standard effort for det meste.
 
@@ -36,7 +36,7 @@ For større spørsmål (f.eks. «hva bør kalenderen kunne?») kjører prosjektl
 - Én gang: be prosjektlederen bruke en annen modell for én delegering («la frontend bruke Opus på dette»).
 - Alltid: endre `model:`/`effort:` i agentfila. Gyldige verdier: `opus`, `sonnet`, `haiku`, `fable`, `inherit` eller full ID (`claude-opus-5-5`).
 - Alle på én modell (f.eks. for å spare): miljøvariabelen `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` + `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`.
-- Fable 5.1 er sterkest, men dyrest; aktuelt for lange, flerstegs og uklare oppgaver (f.eks. et større redesign). Ikke standard.
+- Fable 5.2 er sterkest, men dyrest; aktuelt for lange, flerstegs og uklare oppgaver (f.eks. et større redesign). Ikke standard.
 
 ## Hovedøkta som prosjektleder
 

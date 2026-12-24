@@ -17,6 +17,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import webpush from "web-push";
+
 import { OWNER, PARTNER, TEST_AUTH_SECRET } from "../tests/e2e/fixtures.mjs";
 import { startAnthropicMock } from "../tests/mocks/anthropic.mjs";
 import { startBlobMock } from "../tests/mocks/blob.mjs";
@@ -189,6 +191,7 @@ async function main() {
   closers.push(anthropic.close, blob.close);
   log(`Falsk Claude på ${anthropic.url}, falsk Blob på ${blob.url}`);
 
+  const vapid = webpush.generateVAPIDKeys();
   const appEnv = {
     ...baseEnv,
     NODE_ENV: "production",
@@ -212,8 +215,10 @@ async function main() {
     // Tomme verdier overstyres ikke av .env-filer. BLOB_WEBHOOK_PUBLIC_KEY skal mangle:
     // opplasting må virke uten (feilen 9. okt).
     BLOB_WEBHOOK_PUBLIC_KEY: "",
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY: "",
-    VAPID_PRIVATE_KEY: "",
+    // Nye nøkler hver gang. Testene later som om nettleseren har et abonnement, så nøkkelen
+    // som ble bakt inn ved en tidligere build (--no-build) spiller ingen rolle.
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: vapid.publicKey,
+    VAPID_PRIVATE_KEY: vapid.privateKey,
     NO_PROXY: ["localhost", "127.0.0.1", baseEnv.NO_PROXY].filter(Boolean).join(","),
     no_proxy: ["localhost", "127.0.0.1", baseEnv.no_proxy].filter(Boolean).join(","),
   };
@@ -261,6 +266,7 @@ async function main() {
         E2E_ANTHROPIC_URL: anthropic.url,
         E2E_BLOB_URL: blob.url,
         E2E_TMP: tmp,
+        E2E_APP_LOG: app.logFile,
         E2E_DATABASE_URL: databaseUrl, // bare til å legge inn testdata
         NO_PROXY: appEnv.NO_PROXY,
         no_proxy: appEnv.no_proxy,

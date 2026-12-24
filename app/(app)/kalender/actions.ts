@@ -53,13 +53,13 @@ export async function updateEvent(id: string, row: EventRowInput, repeats: Event
       // Den andre kan ha gjort den om til serie fra sin telefon i mellomtiden → ikke lag en serie til.
       .where(toSeries ? and(eq(events.id, eventId), isNull(events.series_id)) : eq(events.id, eventId))
       .returning({ id: events.id });
-    if (!toSeries) return true;
-    // Slettet eller alt en serie → ikke lag kopier.
+    // Slettet på den andre telefonen, eller alt en serie → si fra, og ikke lag kopier.
     if (updated.length === 0) return false;
+    if (!toSeries) return true;
     await tx.insert(events).values(parsed.data.repeats.map((e) => ({ ...toDb(e), created_by: user.id })));
     return true;
   });
-  if (!ok) return { error: "Hendelsen er endret på den andre telefonen. Gå tilbake og prøv igjen." };
+  if (!ok) return { error: "Hendelsen er endret eller slettet på den andre telefonen. Gå tilbake og prøv igjen." };
   revalidatePath("/", "layout");
   return {};
 }

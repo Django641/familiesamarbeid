@@ -257,7 +257,7 @@ test("to telefoner: hendelsen ble serie mens skjemaet var åpent → feilmelding
   const [{ s }] = await sql("select gen_random_uuid() as s");
   await sql("update events set series_id = $1 where id = $2", [s, id]);
   await page.getByRole("button", { name: "Lagre endringer" }).click();
-  await page.getByRole("alert").filter({ hasText: "Hendelsen er endret på den andre telefonen" }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "endret eller slettet på den andre telefonen" }).waitFor();
   assert.equal((await rowsFor("G-Kappløp")).length, 1, "ingen nye rader");
 });
 

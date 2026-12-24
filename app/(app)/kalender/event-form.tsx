@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { EVENT_CATEGORIES } from "@/lib/config";
-import { type EventDraft, type Repeat, defaultRepeatUntil, expandRepeat } from "@/lib/event-draft";
+import { type EventDraft, type Repeat, defaultRepeatUntil, expandRepeat, moveStartDate } from "@/lib/event-draft";
 import type { CalendarEvent, Person } from "@/lib/types";
 
 import { createEvents, deleteEvent, updateEvent } from "./actions";
@@ -37,12 +37,7 @@ export function EventForm({
   const [error, setError] = useState<string | null>(null);
 
   function set<K extends keyof EventDraft>(key: K, value: EventDraft[K]) {
-    setDraft((prev) => {
-      const next = { ...prev, [key]: value };
-      // Flytt sluttdato med når startdato flyttes forbi den.
-      if (key === "date" && (!prev.endDate || prev.endDate < (value as string))) next.endDate = value as string;
-      return next;
-    });
+    setDraft((prev) => ({ ...prev, [key]: value }));
   }
 
   async function save(e: React.FormEvent) {
@@ -126,7 +121,15 @@ export function EventForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <Label htmlFor="date">Dato</Label>
-          <Input id="date" type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
+          <Input
+            id="date"
+            type="date"
+            value={draft.date}
+            onChange={(e) => {
+              const date = e.target.value;
+              setDraft((prev) => ({ ...prev, ...moveStartDate(prev, date) }));
+            }}
+          />
         </div>
         {!draft.allDay ? (
           <div className="flex min-w-0 flex-col gap-2">
