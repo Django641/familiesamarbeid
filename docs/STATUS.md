@@ -14,6 +14,8 @@ Se `docs/OPPSETT.md`.
 
 ## 🔎 Venter på verifisering i praksis
 
+Eieren 24. des etter oppgraderingen: «Jeg merka ingen problemer» (ikke spesifisert hva som er prøvd).
+
 - [ ] **Opus 5.6 med ekte innhold** (24. des): les en ukeplan, legg inn et bilde i hurtigfeltet og sorter handlelista. Se etter `parse-weekly-plan`/`parse-events` med riktig modell i loggen
 - [ ] **Etter oppgraderingen** (24. des): fortsatt innlogget på begge telefoner, Face ID, og last opp/åpne/slett en fil fra iPhone
 Bekreftet av eieren 9. okt: hurtigfelt med tekst og skjermbilde (flybooking ble riktig), innliming på Mac, tilbakeknapp, kjennetegn, dokumentopplasting.
