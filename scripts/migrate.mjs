@@ -14,6 +14,9 @@ if (!url) {
 const client = new pg.Client({ connectionString: url.replace("sslmode=require", "sslmode=verify-full") });
 await client.connect();
 try {
+  // Produksjon og forhåndsvisning bygges samtidig mot samme database: den andre venter her
+  // til den første er ferdig. Låsen slippes når forbindelsen lukkes.
+  await client.query("select pg_advisory_lock(724101)");
   await migrate(drizzle({ client }), { migrationsFolder: "./drizzle" });
   console.log("✓ Databasemigrasjoner er oppdatert.");
 } finally {
